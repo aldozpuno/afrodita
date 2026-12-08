@@ -1,8 +1,6 @@
 <?php
-session_start();
-require_once '../config/config.php';
-require_once '../includes/db.php';
-require_once '../includes/auth.php';
+require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/auth.php';
 
 if (userLoggedIn()) {
     header('Location: ' . BASE_URL . 'admin/');
@@ -84,6 +82,14 @@ input[type=text]:focus, input[type=password]:focus {
   border-color: #<?= htmlspecialchars($cs) ?>;
 }
 input::placeholder { color: #555; }
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0px 1000px #0f1829 inset !important;
+  -webkit-text-fill-color: #fff !important;
+  caret-color: #fff;
+  border: 1px solid #334 !important;
+}
 button {
   display: block;
   width: 100%;
@@ -112,15 +118,16 @@ button:hover { opacity: .9; }
   <div class="error">⚠ <?= htmlspecialchars($error) ?></div>
   <?php endif; ?>
 
-  <form method="post">
+  <form method="post" autocomplete="on">
     <div class="grupo">
       <label for="usuario">Usuario o email</label>
       <input type="text" id="usuario" name="usuario" placeholder="admin" required
+             autocomplete="username"
              value="<?= htmlspecialchars($_POST['usuario'] ?? '') ?>">
     </div>
     <div class="grupo">
       <label for="password">Contraseña</label>
-      <input type="password" id="password" name="password" placeholder="••••••••" required>
+      <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
     </div>
     <button type="submit">Ingresar</button>
   </form>

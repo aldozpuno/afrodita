@@ -1,9 +1,10 @@
 <?php
-require_once '../config/config.php';
-require_once '../includes/db.php';
-require_once '../includes/auth.php';
-require_once '../includes/funciones.php';
-require_once 'includes/admin_header.php';
+
+
+require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/auth.php';
+
+require_once __DIR__ . '/includes/admin_header.php';
 
 requirePerm('diseno', 'ver');
 
@@ -254,4 +255,4 @@ function formTema(array $t): string {
     return $html;
 }
 
-require_once 'includes/admin_footer.php';
+require_once __DIR__ . '/includes/admin_footer.php';

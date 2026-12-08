@@ -1,8 +1,9 @@
 <?php
-if (!defined('BASE_URL')) {
-    require_once __DIR__.'/../../config/config.php';
-    require_once __DIR__.'/../../includes/db.php';
-    require_once __DIR__.'/../../includes/auth.php';
+if (!function_exists('esc')) {
+    require_once __DIR__ . '/../../includes/funciones.php';
+}
+if (!function_exists('requireLogin')) {
+    require_once __DIR__ . '/../../includes/auth.php';
 }
 requireLogin();
 
@@ -16,8 +17,8 @@ try {
 } catch (Exception $e) {
     $tema = null;
 }
-$cp = $tema['color_primario']   ?? '#1B2A4A';
-$cs = $tema['color_secundario'] ?? '#C8A951';
+$cp = '#' . ltrim($tema['color_primario']   ?? '1B2A4A', '#');
+$cs = '#' . ltrim($tema['color_secundario'] ?? 'C8A951', '#');
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -25,8 +26,8 @@ $cs = $tema['color_secundario'] ?? '#C8A951';
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title><?= esc($page_title) ?> — Admin</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" crossorigin="anonymous">
   <style>
     :root {
       --cp: <?= $cp ?>;

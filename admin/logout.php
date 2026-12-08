@@ -1,7 +1,8 @@
 <?php
-require_once '../config/config.php';
-require_once '../includes/db.php';
-require_once '../includes/auth.php';
+
+
+require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/auth.php';
 logoutUser();
 header('Location: ' . BASE_URL . 'admin/login.php');
 exit;

@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/funciones.php';
 
 $items = carrito();
 if (empty($items)) { redirect('carrito.php'); }
-$total = carritoTotal();
+$total = carritoSubtotal();
 
 $error  = '';
 $exito  = '';

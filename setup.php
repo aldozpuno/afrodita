@@ -3,8 +3,8 @@
  * setup.php — Herramienta de configuración inicial
  * ELIMINAR ESTE ARCHIVO después de configurar el primer SuperAdmin
  */
-require_once 'config/config.php';
-require_once 'includes/db.php';
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/db.php';
 
 $msg   = '';
 $error = '';
@@ -47,14 +47,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_superadmin'])) 
 <head>
   <meta charset="UTF-8">
   <title>Setup — Tienda MYPE v2</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <style>
-    body { background:#0f172a; color:#e2e8f0; display:flex; align-items:center; justify-content:center; min-height:100vh; }
-    .card { background:#1a2540; border:1px solid #C8A951; border-radius:12px; max-width:460px; width:100%; }
-    .card-header { background:#1B2A4A; color:#C8A951; font-weight:800; }
-    label { color:#94a3b8; font-size:.85rem; }
-    .form-control { background:#0f172a; border-color:#2d3748; color:#e2e8f0; }
-    .form-control:focus { border-color:#C8A951; box-shadow:none; color:#fff; background:#0f172a; }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;}
+    .card{background:#1a2540;border:1px solid #C8A951;border-radius:12px;max-width:460px;width:100%;overflow:hidden;}
+    .card-header{background:#1B2A4A;color:#C8A951;font-weight:800;padding:1rem 1.5rem;}
+    .card-body{padding:1.5rem;}
+    label{color:#94a3b8;font-size:.85rem;display:block;margin-bottom:.3rem;margin-top:.8rem;}
+    input[type=text],input[type=email],input[type=password]{width:100%;padding:.5rem .75rem;background:#0f172a;border:1px solid #2d3748;color:#e2e8f0;border-radius:6px;font-size:.9rem;}
+    input:focus{outline:none;border-color:#C8A951;}
+    .btn{display:block;width:100%;padding:.6rem;margin-top:1rem;background:#C8A951;color:#1B2A4A;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:1rem;}
+    .btn:hover{background:#d4b56a;}
+    .alert{padding:.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:.9rem;}
+    .alert-success{background:#14532d;color:#bbf7d0;border:1px solid #166534;}
+    .alert-danger{background:#450a0a;color:#fca5a5;border:1px solid #991b1b;}
+    .text-muted{color:#94a3b8;font-size:.8rem;}
   </style>
 </head>
 <body>
@@ -68,36 +75,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_superadmin'])) 
     <p class="text-muted small mb-3">Crea el primer usuario SuperAdmin para acceder al panel.</p>
 
     <form method="post">
-      <div class="mb-3">
-        <label>Nombre completo</label>
-        <input type="text" name="nombre" class="form-control" value="Super Administrador" required>
-      </div>
-      <div class="mb-3">
-        <label>Usuario (login)</label>
-        <input type="text" name="usuario" class="form-control" value="superadmin" required>
-      </div>
-      <div class="mb-3">
-        <label>Email (opcional)</label>
-        <input type="email" name="email" class="form-control" placeholder="admin@tutienda.pe">
-      </div>
-      <div class="mb-4">
-        <label>Contraseña (mín. 8 caracteres)</label>
-        <input type="password" name="password" class="form-control" required minlength="8">
-      </div>
-      <button name="crear_superadmin" class="btn btn-warning w-100 fw-bold">
-        Crear SuperAdmin
-      </button>
+      <label>Nombre completo</label>
+      <input type="text" name="nombre" value="Super Administrador" required>
+      <label>Usuario (login)</label>
+      <input type="text" name="usuario" value="superadmin" required>
+      <label>Email (opcional)</label>
+      <input type="email" name="email" placeholder="admin@tutienda.pe">
+      <label>Contraseña (mín. 8 caracteres)</label>
+      <input type="password" name="password" required minlength="8">
+      <button name="crear_superadmin" class="btn">Crear SuperAdmin</button>
     </form>
 
-    <hr class="border-secondary mt-4">
-    <p class="text-danger small">
+    <hr style="border-color:#2d3748;margin-top:1.5rem;">
+    <p style="color:#fca5a5;font-size:.8rem;margin-top:.75rem;">
       ⚠️ <strong>Importante:</strong> Elimina o renombra este archivo (setup.php)
       una vez creado el superadmin. Es un riesgo de seguridad dejarlo accesible.
     </p>
-
-    <p class="text-muted small mt-2">
+    <p class="text-muted" style="margin-top:.5rem;">
       Después de crear el usuario, ve a:
-      <a href="<?= BASE_URL ?>admin/login.php" class="text-warning">
+      <a href="<?= BASE_URL ?>admin/login.php" style="color:#C8A951;">
         <?= BASE_URL ?>admin/login.php
       </a>
     </p>

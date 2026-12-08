@@ -3,6 +3,17 @@
  * funciones.php — Helpers globales Tienda MYPE v2
  */
 
+// Cargar configuración y base de datos si aún no están cargadas
+if (!defined('BASE_URL')) {
+    require_once __DIR__ . '/../config/config.php';
+}
+if (!class_exists('DB')) {
+    require_once __DIR__ . '/db.php';
+}
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 /** Escapa HTML para output seguro */
 function esc(mixed $val): string {
     return htmlspecialchars((string)($val ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -328,5 +339,40 @@ function cssVariablesTema(): string {
         esc($t['color_acento']     ?? '#2E7D5A'),
         esc($t['color_texto']      ?? '#1F2937'),
         esc($t['fuente_principal'] ?? 'Segoe UI')
+    );
+}
+
+/** Redirige a una URL y termina la ejecución */
+function redirect(string $url): never {
+    if (!str_starts_with($url, 'http')) {
+        $base = defined('BASE_URL') ? BASE_URL : '/';
+        $url  = rtrim($base, '/') . '/' . ltrim($url, '/');
+    }
+    header('Location: ' . $url);
+    exit;
+}
+
+/** Almacena un mensaje flash en sesión para mostrarlo en la siguiente página */
+function flash(string $msg, string $tipo = 'success'): void {
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    $_SESSION['flash'] = ['msg' => $msg, 'tipo' => $tipo];
+}
+
+/** Retorna y limpia el mensaje flash (lo muestra una sola vez) */
+function getFlash(): ?array {
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    $f = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    return $f;
+}
+
+/** Obtiene un producto por ID (activo) */
+function getProducto(int $id): ?array {
+    return DB::get()->fetchOne(
+        "SELECT p.*, c.nombre categoria, c.nombre_en categoria_en
+         FROM productos p
+         LEFT JOIN categorias c ON c.id = p.categoria_id
+         WHERE p.id = ? AND p.activo = 1",
+        [$id]
     );
 }

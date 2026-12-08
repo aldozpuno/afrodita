@@ -1,9 +1,27 @@
 <?php
 require_once __DIR__ . '/includes/funciones.php';
+
+// Handler AJAX para acciones del carrito
+if (isset($_GET['accion'])) {
+    header('Content-Type: application/json');
+    $accion = $_GET['accion'];
+    $id = (int)($_GET['id'] ?? 0);
+    $qty = max(1, (int)($_GET['qty'] ?? 1));
+    if ($accion === 'actualizar' && $id) {
+        actualizarCarrito($id, $qty);
+    } elseif ($accion === 'quitar' && $id) {
+        actualizarCarrito($id, 0);
+    } elseif ($accion === 'vaciar') {
+        vaciarCarrito();
+    }
+    echo json_encode(['count' => carritoTotal(), 'items' => count(carrito())]);
+    exit;
+}
+
 include __DIR__ . '/includes/header.php';
 
 $items  = carrito();
-$total  = carritoTotal();
+$total  = carritoSubtotal();
 $wa_num = DB::config('whatsapp');
 ?>
 
@@ -38,7 +56,7 @@ $wa_num = DB::config('whatsapp');
               <button class="btn btn-outline-secondary btn-sm qty-minus" type="button"
                       onclick="cambiarQty(<?= (int)$pid ?>, -1)">-</button>
               <input type="number" id="qty-<?= (int)$pid ?>" class="form-control form-control-sm text-center"
-                     value="<?= (int)$item['cantidad'] ?>" min="1" max="99"
+                     value="<?= (int)($item['qty'] ?? $item['cantidad'] ?? 1) ?>" min="1" max="99"
                      data-qty="<?= (int)$pid ?>">
               <button class="btn btn-outline-secondary btn-sm qty-plus" type="button"
                       onclick="cambiarQty(<?= (int)$pid ?>, 1)">+</button>
@@ -49,7 +67,7 @@ $wa_num = DB::config('whatsapp');
           </div>
         </div>
         <div class="carrito-item-precio">
-          <span id="sub-<?= (int)$pid ?>"><?= moneda($item['precio'] * $item['cantidad']) ?></span>
+          <span id="sub-<?= (int)$pid ?>"><?= moneda($item['precio'] * ($item['qty'] ?? $item['cantidad'] ?? 1)) ?></span>
         </div>
       </div>
       <?php endforeach; ?>

@@ -4,6 +4,7 @@
  * Tienda MYPE v2 · afrodita.org.pe
  */
 
+require_once dirname(__DIR__, 2) . '/includes/funciones.php';
 require_once dirname(__DIR__, 2) . '/includes/auth.php';
 
 /**

@@ -1,13 +1,12 @@
 <?php
-session_start();
-require_once dirname(__DIR__) . '/config/config.php';
-require_once dirname(__DIR__) . '/includes/db.php';
-require_once dirname(__DIR__) . '/includes/funciones.php';
+
+
+
 require_once __DIR__ . '/includes/admin_auth.php';
 requireAdmin();
 
 $page_title = 'Productos';
-$accion = $_GET['accion'] ?? ($_GET['editar'] ? 'editar' : 'lista');
+$accion = $_GET['accion'] ?? (isset($_GET['editar']) ? 'editar' : 'lista');
 $edit_id = (int)($_GET['editar'] ?? 0);
 $msg = '';
 
