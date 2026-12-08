@@ -1,27 +1,24 @@
 <?php
 /**
  * config.php — Configuración central Tienda MYPE v2
- * Editar antes de subir al servidor Plesk
  */
 
 // ── Base de datos ───────────────────────────────────────────────
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'mallku_tienda');      // Nombre de la BD en Plesk
-define('DB_USER', 'mallku_afrodita');      // Usuario de la BD
-define('DB_PASS', 'TU_CONTRASEÑA'); // Contraseña de la BD
-define('DB_PORT', 'localhost');
+define('DB_NAME', 'mallku_tienda');
+define('DB_USER', 'mallku_afrodita');
+define('DB_PASS', 'AQUI_SU_PASSWORD');  // ← coloque aquí su contraseña
+define('DB_PORT', '3306');
 
 // ── URLs ─────────────────────────────────────────────────────────
-// Con slash final. Ejemplo: 'https://plesk-host-lxa.interlayer.net/'
-define('BASE_URL',  'https://plesk-host-lxa.interlayer.net/');
-define('BASE_PATH', __DIR__ . '/../');  // Ruta física raíz del proyecto
+define('BASE_URL',  'https://tienda.afrodita.org.pe/');
+define('BASE_PATH', __DIR__ . '/../');
 
 // ── Contacto ─────────────────────────────────────────────────────
-define('WHATSAPP_NUM', '51900000000'); // Sin + ni espacios
+define('WHATSAPP_NUM', '51900000000'); // ← coloque su número real
 
 // ── Modo depuración ───────────────────────────────────────────────
-// Cambiar a false en producción
-define('DEBUG', true);
+define('DEBUG', false);
 
 // ── Sesión ───────────────────────────────────────────────────────
 if (session_status() === PHP_SESSION_NONE) {
