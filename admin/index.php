@@ -8,21 +8,22 @@ requireAdmin();
 $page_title = 'Dashboard';
 
 // Estadísticas
+$db = DB::get();
 $stats = [
-    'productos'  => DB::fetchOne("SELECT COUNT(*) n FROM productos WHERE activo=1")['n'] ?? 0,
-    'pedidos'    => DB::fetchOne("SELECT COUNT(*) n FROM pedidos")['n'] ?? 0,
-    'pendientes' => DB::fetchOne("SELECT COUNT(*) n FROM pedidos WHERE estado='pendiente'")['n'] ?? 0,
-    'ingresos'   => DB::fetchOne("SELECT SUM(total) n FROM pedidos WHERE estado NOT IN ('cancelado')")['n'] ?? 0,
-    'categorias' => DB::fetchOne("SELECT COUNT(*) n FROM categorias WHERE activo=1")['n'] ?? 0,
+    'productos'  => $db->fetchOne("SELECT COUNT(*) n FROM productos WHERE activo=1")['n'] ?? 0,
+    'pedidos'    => $db->fetchOne("SELECT COUNT(*) n FROM pedidos")['n'] ?? 0,
+    'pendientes' => $db->fetchOne("SELECT COUNT(*) n FROM pedidos WHERE estado='pendiente'")['n'] ?? 0,
+    'ingresos'   => $db->fetchOne("SELECT SUM(total) n FROM pedidos WHERE estado NOT IN ('cancelado')")['n'] ?? 0,
+    'categorias' => $db->fetchOne("SELECT COUNT(*) n FROM categorias WHERE activo=1")['n'] ?? 0,
 ];
 
 // Pedidos recientes
-$pedidos_recientes = DB::fetchAll(
+$pedidos_recientes = $db->fetchAll(
     "SELECT id, nombre_cliente, total, estado, created_at FROM pedidos ORDER BY created_at DESC LIMIT 8"
 );
 
 // Productos sin stock
-$sin_stock = DB::fetchAll("SELECT id, nombre, stock FROM productos WHERE activo=1 AND stock=0 LIMIT 5");
+$sin_stock = $db->fetchAll("SELECT id, nombre, stock FROM productos WHERE activo=1 AND stock=0 LIMIT 5");
 
 include __DIR__ . '/includes/admin_header.php';
 ?>

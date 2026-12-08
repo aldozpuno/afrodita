@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['estado'], $_POST['ped
     $estados_ok = ['pendiente','confirmado','enviado','entregado','cancelado'];
     $estado_new = $_POST['estado'];
     if (in_array($estado_new, $estados_ok)) {
-        DB::query("UPDATE pedidos SET estado=? WHERE id=?", [$estado_new, (int)$_POST['pedido_id']]);
+        DB::get()->query("UPDATE pedidos SET estado=? WHERE id=?", [$estado_new, (int)$_POST['pedido_id']]);
         $msg = '<div class="alert alert-success">Estado actualizado.</div>';
     }
 }
@@ -30,18 +30,18 @@ if ($filtro) {
     $where[] = "p.estado = :estado";
     $params[':estado'] = $filtro;
 }
-$total_p = (int)(DB::fetchOne("SELECT COUNT(*) n FROM pedidos p WHERE ".implode(' AND ',$where),$params)['n']??0);
+$total_p = (int)(DB::get()->fetchOne("SELECT COUNT(*) n FROM pedidos p WHERE ".implode(' AND ',$where),$params)['n']??0);
 $paginas = max(1,ceil($total_p/$por_pagina));
 $offset  = ($pagina-1)*$por_pagina;
 
-$pedidos = DB::fetchAll(
+$pedidos = DB::get()->fetchAll(
     "SELECT p.* FROM pedidos p WHERE ".implode(' AND ',$where)."
      ORDER BY p.created_at DESC LIMIT $por_pagina OFFSET $offset",
     $params
 );
 
-$pedido_det = $ver_id ? DB::fetchOne("SELECT * FROM pedidos WHERE id=?",[$ver_id]) : null;
-$items_det  = $ver_id ? DB::fetchAll(
+$pedido_det = $ver_id ? DB::get()->fetchOne("SELECT * FROM pedidos WHERE id=?",[$ver_id]) : null;
+$items_det  = $ver_id ? DB::get()->fetchAll(
     "SELECT pi.*, pr.nombre FROM pedido_items pi
      JOIN productos pr ON pr.id=pi.producto_id WHERE pi.pedido_id=?",
     [$ver_id]

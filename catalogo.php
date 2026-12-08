@@ -36,7 +36,7 @@ $sql_base = "
     $sql_where
 ";
 
-$total    = (int)(DB::fetchOne("SELECT COUNT(*) cnt $sql_base", $params)['cnt'] ?? 0);
+$total    = (int)(DB::get()->fetchOne("SELECT COUNT(*) cnt $sql_base", $params)['cnt'] ?? 0);
 $paginas  = max(1, ceil($total / $por_pagina));
 
 $sql = "
@@ -46,11 +46,11 @@ $sql = "
     ORDER BY $order_by
     LIMIT $por_pagina OFFSET $offset
 ";
-$productos = DB::fetchAll($sql, $params);
+$productos = DB::get()->fetchAll($sql, $params);
 $categorias = getCategorias();
 
 // Categoría activa
-$cat_activa = $cat_id ? DB::fetchOne("SELECT nombre, nombre_en FROM categorias WHERE id=?", [$cat_id]) : null;
+$cat_activa = $cat_id ? DB::get()->fetchOne("SELECT nombre, nombre_en FROM categorias WHERE id=?", [$cat_id]) : null;
 
 include __DIR__ . '/includes/header.php';
 ?>
@@ -75,7 +75,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card-body">
           <!-- Búsqueda -->
           <form method="get" class="mb-4">
-            <?php if ($cat_id): ?><input type="hidden" name="categoria" value="<?= $cat_id ?>"><? endif; ?>
+            <?php if ($cat_id): ?><input type="hidden" name="categoria" value="<?= $cat_id ?>"><?php endif; ?>
             <label class="form-label fw-semibold"><?= t('Buscar','Search') ?></label>
             <div class="input-group">
               <input type="text" name="q" class="form-control" value="<?= e($busqueda) ?>"
@@ -186,6 +186,7 @@ include __DIR__ . '/includes/header.php';
             <a class="page-link" href="?<?= http_build_query(array_merge($_GET,['pagina'=>$i])) ?>"><?= $i ?></a>
           </li>
           <?php endfor; ?>
+
           <?php if ($pagina < $paginas): ?>
           <li class="page-item">
             <a class="page-link" href="?<?= http_build_query(array_merge($_GET,['pagina'=>$pagina+1])) ?>">›</a>

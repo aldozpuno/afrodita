@@ -40,12 +40,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($pid) {
             $sets = implode(',', array_map(fn($k) => "`$k`=:$k", array_keys($data)));
             $data[':id'] = $pid;
-            DB::query("UPDATE productos SET $sets WHERE id=:id", $data);
+            DB::get()->query("UPDATE productos SET $sets WHERE id=:id", $data);
             $msg = '<div class="alert alert-success">Producto actualizado.</div>';
             $edit_id = $pid;
             $accion = 'editar';
         } else {
-            DB::query(
+            DB::get()->query(
                 "INSERT INTO productos (".implode(',',array_keys($data)).") VALUES (:".implode(',:', array_keys($data)).")",
                 $data
             );
@@ -58,13 +58,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ── ELIMINAR ────────────────────────────────────────────────
 if (isset($_GET['eliminar'])) {
-    DB::query("UPDATE productos SET activo=0 WHERE id=?", [(int)$_GET['eliminar']]);
+    DB::get()->query("UPDATE productos SET activo=0 WHERE id=?", [(int)$_GET['eliminar']]);
     $msg = '<div class="alert alert-warning">Producto desactivado.</div>';
 }
 
 // ── DATOS ───────────────────────────────────────────────────
-$categorias = DB::fetchAll("SELECT id, nombre FROM categorias WHERE activo=1 ORDER BY nombre");
-$producto   = $edit_id ? DB::fetchOne("SELECT * FROM productos WHERE id=?", [$edit_id]) : null;
+$categorias = DB::get()->fetchAll("SELECT id, nombre FROM categorias WHERE activo=1 ORDER BY nombre");
+$producto   = $edit_id ? DB::get()->fetchOne("SELECT * FROM productos WHERE id=?", [$edit_id]) : null;
 $busqueda   = trim($_GET['q'] ?? '');
 $pagina     = max(1,(int)($_GET['pagina']??1));
 $por_pagina = 20;
@@ -75,10 +75,10 @@ if ($busqueda) {
     $where[] = "p.nombre LIKE :q";
     $params[':q'] = "%$busqueda%";
 }
-$total_p  = (int)(DB::fetchOne("SELECT COUNT(*) n FROM productos p WHERE ".implode(' AND ',$where), $params)['n']??0);
+$total_p  = (int)(DB::get()->fetchOne("SELECT COUNT(*) n FROM productos p WHERE ".implode(' AND ',$where), $params)['n']??0);
 $paginas  = max(1,ceil($total_p/$por_pagina));
 $offset   = ($pagina-1)*$por_pagina;
-$productos = DB::fetchAll(
+$productos = DB::get()->fetchAll(
     "SELECT p.*,c.nombre categoria FROM productos p
      LEFT JOIN categorias c ON c.id=p.categoria_id
      WHERE ".implode(' AND ',$where)."

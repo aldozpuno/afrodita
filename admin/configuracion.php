@@ -12,18 +12,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($_POST as $clave => $valor) {
         if (str_starts_with($clave, '_')) continue; // skip hidden
         $valor = trim($valor);
-        $exists = DB::fetchOne("SELECT id FROM configuracion WHERE clave=?", [$clave]);
+        $exists = DB::get()->fetchOne("SELECT id FROM configuracion WHERE clave=?", [$clave]);
         if ($exists) {
-            DB::query("UPDATE configuracion SET valor=? WHERE clave=?", [$valor, $clave]);
+            DB::get()->query("UPDATE configuracion SET valor=? WHERE clave=?", [$valor, $clave]);
         } else {
-            DB::query("INSERT INTO configuracion (clave, valor) VALUES (?,?)", [$clave, $valor]);
+            DB::get()->query("INSERT INTO configuracion (clave, valor) VALUES (?,?)", [$clave, $valor]);
         }
     }
     $msg = '<div class="alert alert-success"><i class="bi bi-check-circle me-2"></i>Configuración guardada.</div>';
 }
 
 // Cargar todos los valores de config
-$config_rows = DB::fetchAll("SELECT clave, valor FROM configuracion");
+$config_rows = DB::get()->fetchAll("SELECT clave, valor FROM configuracion");
 $cfg = [];
 foreach ($config_rows as $row) $cfg[$row['clave']] = $row['valor'];
 

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/funciones.php';
-$config = DB::fetchOne("SELECT valor FROM configuracion WHERE clave='nombre_tienda'") ?: ['valor'=>'Tienda MYPE'];
+$config = DB::get()->fetchOne("SELECT valor FROM configuracion WHERE clave='nombre_tienda'") ?: ['valor'=>'Tienda MYPE'];
 $productos_destacados = getProductosDestacados(8);
 $categorias = getCategorias();
 include __DIR__ . '/includes/header.php';

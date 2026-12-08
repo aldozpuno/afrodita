@@ -27,28 +27,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$data['nombre']) {
         $msg = '<div class="alert alert-danger">El nombre es requerido.</div>';
     } elseif ($cid) {
-        DB::query("UPDATE categorias SET nombre=:nombre,nombre_en=:nombre_en,icono=:icono,activo=:activo WHERE id=:id",
+        DB::get()->query("UPDATE categorias SET nombre=:nombre,nombre_en=:nombre_en,icono=:icono,activo=:activo WHERE id=:id",
                   array_merge($data,[':id'=>$cid]));
         $msg = '<div class="alert alert-success">Categoría actualizada.</div>';
         $edit_id = $cid; $accion = 'editar';
     } else {
-        DB::query("INSERT INTO categorias (nombre,nombre_en,icono,activo) VALUES (:nombre,:nombre_en,:icono,:activo)", $data);
+        DB::get()->query("INSERT INTO categorias (nombre,nombre_en,icono,activo) VALUES (:nombre,:nombre_en,:icono,:activo)", $data);
         $msg = '<div class="alert alert-success">Categoría creada.</div>';
         $accion = 'lista';
     }
 }
 
 if (isset($_GET['eliminar'])) {
-    DB::query("UPDATE categorias SET activo=0 WHERE id=?", [(int)$_GET['eliminar']]);
+    DB::get()->query("UPDATE categorias SET activo=0 WHERE id=?", [(int)$_GET['eliminar']]);
     $msg = '<div class="alert alert-warning">Categoría desactivada.</div>';
 }
 
-$categorias = DB::fetchAll(
+$categorias = DB::get()->fetchAll(
     "SELECT c.*, COUNT(p.id) total FROM categorias c
      LEFT JOIN productos p ON p.categoria_id=c.id AND p.activo=1
      GROUP BY c.id ORDER BY c.nombre"
 );
-$cat_edit = $edit_id ? DB::fetchOne("SELECT * FROM categorias WHERE id=?", [$edit_id]) : null;
+$cat_edit = $edit_id ? DB::get()->fetchOne("SELECT * FROM categorias WHERE id=?", [$edit_id]) : null;
 
 include __DIR__ . '/includes/admin_header.php';
 ?>

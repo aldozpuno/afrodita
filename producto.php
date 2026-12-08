@@ -8,13 +8,13 @@ $p = getProducto($id);
 if (!$p || !$p['activo']) { redirect('catalogo.php'); }
 
 // Imágenes adicionales
-$imagenes = DB::fetchAll(
+$imagenes = DB::get()->fetchAll(
     "SELECT url FROM producto_imagenes WHERE producto_id=? ORDER BY orden",
     [$id]
 );
 
 // Productos relacionados
-$relacionados = DB::fetchAll(
+$relacionados = DB::get()->fetchAll(
     "SELECT p.*, COALESCE(p.precio_oferta,p.precio) precio_final
      FROM productos p WHERE p.categoria_id=? AND p.id!=? AND p.activo=1
      ORDER BY RAND() LIMIT 4",

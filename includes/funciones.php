@@ -8,9 +8,26 @@ function esc(mixed $val): string {
     return htmlspecialchars((string)($val ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Alias corto de esc() — usado en vistas públicas */
+function e(mixed $val): string {
+    return esc($val);
+}
+
+/** Retorna el idioma activo de la sesión ('es' o 'en') */
+function lang(): string {
+    return $_SESSION['lang'] ?? 'es';
+}
+
 /** Selector de idioma: retorna texto ES o EN según sesión */
 function t(string $es, string $en = ''): string {
-    return ($_SESSION['lang'] ?? 'es') === 'en' ? ($en ?: $es) : $es;
+    return lang() === 'en' ? ($en ?: $es) : $es;
+}
+
+/** URL de imagen de producto (relativa a BASE_URL) */
+function imgUrl(string $path = ''): string {
+    if (!$path) return (defined('BASE_URL') ? BASE_URL : '/') . 'public/img/sin-imagen.png';
+    if (str_starts_with($path, 'http')) return $path;
+    return (defined('BASE_URL') ? BASE_URL : '/') . ltrim($path, '/');
 }
 
 /** Formatea un monto en la moneda configurada */
