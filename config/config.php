@@ -6,10 +6,10 @@
 
 // ── Base de datos ───────────────────────────────────────────────
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'tienda_mype');      // Nombre de la BD en Plesk
-define('DB_USER', 'tienda_user');      // Usuario de la BD
-define('DB_PASS', 'TU_PASSWORD_AQUI'); // Contraseña de la BD
-define('DB_PORT', '3306');
+define('DB_NAME', 'mallku_tienda');      // Nombre de la BD en Plesk
+define('DB_USER', 'mallku_afrodita');      // Usuario de la BD
+define('DB_PASS', 'TU_CONTRASEÑA'); // Contraseña de la BD
+define('DB_PORT', 'localhost');
 
 // ── URLs ─────────────────────────────────────────────────────────
 // Con slash final. Ejemplo: 'https://plesk-host-lxa.interlayer.net/'
