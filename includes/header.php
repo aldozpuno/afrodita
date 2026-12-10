@@ -1,393 +1,509 @@
 <?php
 /**
- * header.php — Cabecera pública Tienda MYPE v2
- * Sin CDN externos: Bootstrap y Bootstrap Icons embebidos via CSS local
+ * Header principal — Dicho con Amor · Tienda Mype v3.3
+ * CSS completamente inline para garantizar el layout sin importar el servidor
  */
-if (!defined('BASE_URL')) {
-    require_once __DIR__ . '/../config/config.php';
-    require_once __DIR__ . '/db.php';
+if (!isset($_base))       $_base       = '/';
+if (!isset($_page_title)) $_page_title = 'Dicho con Amor — Florería · Chocolatería · Regalos · Puno';
+if (!isset($_config_ws))  $_config_ws  = '';
+
+$_ws_num    = preg_replace('/\D/', '', $_config_ws);
+$_ws_url    = $_ws_num ? 'https://wa.me/' . $_ws_num . '?text=' . urlencode('Hola, quiero hacer un pedido 🌹') : '#';
+$_cart_count = 0;
+if (isset($_SESSION['carrito']) && is_array($_SESSION['carrito'])) {
+    foreach ($_SESSION['carrito'] as $item) {
+        $_cart_count += (int)($item['qty'] ?? $item['cantidad'] ?? 1);
+    }
 }
-require_once __DIR__ . '/funciones.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
-
-$_config_nombre  = DB::config('nombre_tienda', 'Tienda MYPE');
-$_config_slogan  = DB::config('slogan', '');
-$_tema           = getTemaActivo();
-$_cp             = $_tema['color_primario']   ?? '1B2A4A';
-$_cs             = $_tema['color_secundario'] ?? 'C8A951';
-$_ca             = $_tema['color_acento']     ?? '2E7D5A';
-$_ct             = $_tema['color_texto']      ?? '1F2937';
-$_fuente         = $_tema['fuente_principal'] ?? 'Segoe UI';
-
-// Eliminar # si viene con él (colores se guardan SIN # en la BD)
-$_cp = ltrim($_cp, '#');
-$_cs = ltrim($_cs, '#');
-$_ca = ltrim($_ca, '#');
-$_ct = ltrim($_ct, '#');
-
-$_carrito_total  = carritoTotal();
-$_page_title     = $page_title ?? $_config_nombre;
 ?>
 <!DOCTYPE html>
-<html lang="<?= lang() ?>">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= esc($_page_title) ?></title>
-  <meta name="description" content="<?= esc($_config_slogan) ?>">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><?php echo htmlspecialchars($_page_title); ?></title>
+
+  <?php
+  /* ---- SEO & Open Graph dinámicos ---- */
+  $_seo_desc    = isset($_page_desc)  ? htmlspecialchars($_page_desc)  : 'Dicho con Amor — Florería, chocolatería y regalos artesanales en Puno. Ramos, chocofresas, peluches y más. Delivery a domicilio.';
+  $_seo_img     = isset($_page_img)   ? htmlspecialchars($_page_img)   : (BASE_URL . 'public/img/logo-dca.png');
+  $_seo_url     = isset($_page_url)   ? htmlspecialchars($_page_url)   : BASE_URL;
+  $_seo_type    = isset($_page_type)  ? htmlspecialchars($_page_type)  : 'website';
+  ?>
+  <!-- SEO básico -->
+  <meta name="description" content="<?php echo $_seo_desc ?>">
+  <meta name="robots" content="<?php echo !empty($_noindex) ? 'noindex, follow' : 'index, follow' ?>">
+  <link rel="canonical" href="<?php echo $_seo_url ?>">
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type"        content="<?php echo $_seo_type ?>">
+  <meta property="og:url"         content="<?php echo $_seo_url ?>">
+  <meta property="og:title"       content="<?php echo htmlspecialchars($_page_title) ?>">
+  <meta property="og:description" content="<?php echo $_seo_desc ?>">
+  <meta property="og:image"       content="<?php echo $_seo_img ?>">
+  <meta property="og:site_name"   content="Dicho con Amor — Puno">
+  <meta property="og:locale"      content="es_PE">
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary_large_image">
+  <meta name="twitter:title"       content="<?php echo htmlspecialchars($_page_title) ?>">
+  <meta name="twitter:description" content="<?php echo $_seo_desc ?>">
+  <meta name="twitter:image"       content="<?php echo $_seo_img ?>">
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="<?php echo htmlspecialchars($_base) ?>favicon.ico">
+  <link rel="apple-touch-icon"     href="<?php echo htmlspecialchars($_base) ?>public/img/logo-dca.png">
+  <!-- JSON-LD: Local Business -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Dicho con Amor",
+    "description": "Florería, chocolatería y regalos artesanales en Puno, Perú",
+    "url": "<?php echo BASE_URL ?>",
+    "image": "<?php echo BASE_URL ?>public/img/logo-dca.png",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Puno",
+      "addressCountry": "PE"
+    },
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer service",
+      "contactOption": "TollFree",
+      "availableLanguage": "Spanish"
+    }
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5 CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <!-- CSS del sitio -->
+  <link rel="stylesheet" href="<?php echo $_base; ?>css/afrodita.css">
   <style>
-    /* ══ Reset & base ══ */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --cp: #<?= $_cp ?>;
-      --cs: #<?= $_cs ?>;
-      --ca: #<?= $_ca ?>;
-      --ct: #<?= $_ct ?>;
-      --fuente: "<?= esc($_fuente) ?>", system-ui, sans-serif;
-      --blanco: #ffffff;
-      --gris-claro: #f8f9fa;
-      --gris: #6c757d;
-      --verde: #2E7D5A;
-      --marino: var(--cp);
-    }
-    body {
-      font-family: var(--fuente);
-      color: var(--ct);
-      background: #fff;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+/* ================================================================
+   DICHO CON AMOR — CSS INLINE COMPLETO v3.3
+   Cargado directamente en el HTML para garantizar el layout
+   sin dependencia de archivos externos del servidor.
+================================================================ */
 
-    /* ══ Navbar ══ */
-    .navbar {
-      background: #<?= $_cp ?>;
-      padding: .75rem 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: .5rem;
-      position: sticky;
-      top: 0;
-      z-index: 999;
-      box-shadow: 0 2px 8px rgba(0,0,0,.2);
-    }
-    .navbar-brand {
-      color: #<?= $_cs ?>;
-      font-weight: 900;
-      font-size: 1.3rem;
-      text-decoration: none;
-      letter-spacing: -.5px;
-    }
-    .navbar-brand span { color: #fff; font-weight: 300; font-size: .85rem; display: block; }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 1.25rem;
-      list-style: none;
-    }
-    .nav-links a {
-      color: rgba(255,255,255,.8);
-      text-decoration: none;
-      font-size: .9rem;
-      transition: color .2s;
-    }
-    .nav-links a:hover { color: #fff; }
-    .nav-search {
-      display: flex;
-      gap: .4rem;
-    }
-    .nav-search input {
-      border: none;
-      border-radius: 20px;
-      padding: .35rem .9rem;
-      font-size: .85rem;
-      width: 180px;
-      outline: none;
-    }
-    .nav-search button {
-      background: #<?= $_cs ?>;
-      border: none;
-      border-radius: 20px;
-      padding: .35rem .8rem;
-      color: #fff;
-      cursor: pointer;
-      font-size: .85rem;
-    }
-    .btn-carrito {
-      background: rgba(255,255,255,.15);
-      border: 1px solid rgba(255,255,255,.3);
-      border-radius: 20px;
-      padding: .35rem .9rem;
-      color: #fff;
-      text-decoration: none;
-      font-size: .85rem;
-      display: inline-flex;
-      align-items: center;
-      gap: .4rem;
-      transition: background .2s;
-    }
-    .btn-carrito:hover { background: rgba(255,255,255,.25); color: #fff; }
-    .badge-carrito {
-      background: #<?= $_cs ?>;
-      color: #fff;
-      border-radius: 50%;
-      width: 18px; height: 18px;
-      font-size: .7rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-    }
+/* Anular cualquier CSS previo del servidor */
+html, body { margin:0; padding:0; }
+*, *::before, *::after { box-sizing:border-box; }
+body {
+  font-family:'Lato',sans-serif;
+  background:#FDF6EE;
+  color:#2a1a0a;
+}
 
-    /* ══ Contenido principal ══ */
-    main { flex: 1; }
+/* ---- Navbar ------------------------------------------------- */
+#afd-nav {
+  background:#FDF6EE !important;
+  border-bottom:2px solid #8B6914 !important;
+  padding:8px 24px !important;
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  flex-wrap:nowrap !important;
+  gap:12px !important;
+  position:sticky !important;
+  top:0 !important;
+  z-index:300 !important;
+  box-shadow:0 2px 10px rgba(139,105,20,.13) !important;
+  min-height:0 !important;
+  height:auto !important;
+}
 
-    /* ══ Utilidades Bootstrap-like ══ */
-    .container { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
-    .row { display: flex; flex-wrap: wrap; margin: 0 -.75rem; }
-    .col-lg-3 { flex: 0 0 25%; max-width: 25%; padding: 0 .75rem; }
-    .col-lg-9 { flex: 0 0 75%; max-width: 75%; padding: 0 .75rem; }
-    .col-6 { flex: 0 0 50%; max-width: 50%; padding: 0 .75rem; }
-    .col-md-4 { flex: 0 0 33.333%; max-width: 33.333%; padding: 0 .75rem; }
-    .g-3 { gap: 1rem; margin: 0; }
-    .g-3 > * { padding: 0; }
-    .g-4 { gap: 1.5rem; margin: 0; }
-    .g-4 > * { padding: 0; }
-    @media (max-width: 768px) {
-      .col-lg-3, .col-lg-9 { flex: 0 0 100%; max-width: 100%; }
-      .col-md-4 { flex: 0 0 50%; max-width: 50%; }
-      .nav-search { display: none; }
-    }
-    @media (max-width: 480px) {
-      .col-md-4, .col-6 { flex: 0 0 50%; max-width: 50%; }
-    }
-    .py-4 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
-    .py-5 { padding-top: 3rem; padding-bottom: 3rem; }
-    .mb-0 { margin-bottom: 0; }
-    .mb-1 { margin-bottom: .25rem; }
-    .mb-2 { margin-bottom: .5rem; }
-    .mb-3 { margin-bottom: 1rem; }
-    .mb-4 { margin-bottom: 1.5rem; }
-    .mt-2 { margin-top: .5rem; }
-    .mt-3 { margin-top: 1rem; }
-    .mt-4 { margin-top: 1.5rem; }
-    .mt-5 { margin-top: 3rem; }
-    .ms-1 { margin-left: .25rem; }
-    .me-1 { margin-right: .25rem; }
-    .me-2 { margin-right: .5rem; }
-    .p-3 { padding: 1rem; }
-    .p-4 { padding: 1.5rem; }
-    .px-3 { padding-left: 1rem; padding-right: 1rem; }
-    .py-2 { padding-top: .5rem; padding-bottom: .5rem; }
-    .text-center { text-align: center; }
-    .text-muted { color: #6c757d; }
-    .text-danger { color: #dc3545; }
-    .text-decoration-none { text-decoration: none; }
-    .text-decoration-line-through { text-decoration: line-through; }
-    .text-dark { color: #212529; }
-    .fw-bold { font-weight: 700; }
-    .fw-semibold { font-weight: 600; }
-    .small { font-size: .85rem; }
-    .d-flex { display: flex; }
-    .d-block { display: block; }
-    .align-items-center { align-items: center; }
-    .justify-content-center { justify-content: center; }
-    .justify-content-between { justify-content: space-between; }
-    .flex-wrap { flex-wrap: wrap; }
-    .gap-2 { gap: .5rem; }
-    .w-100 { width: 100%; }
-    .h-100 { height: 100%; }
-    .list-unstyled { list-style: none; padding: 0; }
-    .border-0 { border: 0 !important; }
+/* Reiniciar cualquier clase Bootstrap/Tailwind que pueda existir */
+#afd-nav *, #afd-nav *::before, #afd-nav *::after {
+  box-sizing:border-box;
+}
 
-    /* ══ Cards ══ */
-    .card {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e9ecef;
-    }
-    .card-body { padding: 1.25rem; }
-    .shadow-sm { box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.nb-brand {
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  text-decoration:none !important;
+  flex-shrink:0 !important;
+  line-height:1 !important;
+}
 
-    /* ══ Producto card ══ */
-    .product-card {
-      background: #fff;
-      border-radius: 12px;
-      border: 1px solid #e9ecef;
-      overflow: hidden;
-      transition: transform .2s, box-shadow .2s;
-      position: relative;
-    }
-    .product-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
-    .product-img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: cover;
-      display: block;
-    }
-    .product-body { padding: .75rem; }
-    .product-title {
-      font-size: .88rem;
-      font-weight: 600;
-      line-height: 1.3;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .product-price { font-size: .95rem; }
-    .product-badge {
-      position: absolute;
-      top: .5rem; left: .5rem;
-      background: #dc3545;
-      color: #fff;
-      font-size: .65rem;
-      font-weight: 700;
-      padding: .2rem .5rem;
-      border-radius: 4px;
-      text-transform: uppercase;
-    }
-    .text-marino { color: #<?= $_cp ?>; }
+/* LOGO: tamaño fijo directo */
+.nb-logo-wrap {
+  width:48px !important;
+  height:48px !important;
+  min-width:48px !important;
+  max-width:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  border-radius:50% !important;
+  overflow:hidden !important;
+  border:2px solid #8B6914 !important;
+  flex-shrink:0 !important;
+  display:block !important;
+}
 
-    /* ══ Botones ══ */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: .4rem;
-      padding: .45rem .9rem;
-      border-radius: 6px;
-      border: none;
-      cursor: pointer;
-      font-size: .875rem;
-      font-weight: 500;
-      text-decoration: none;
-      transition: opacity .2s, transform .1s;
-    }
-    .btn:hover { opacity: .88; }
-    .btn:active { transform: scale(.97); }
-    .btn-marino { background: #<?= $_cp ?>; color: #fff; }
-    .btn-agregar { background: #<?= $_cp ?>; color: #fff; }
-    .btn-secondary { background: #6c757d; color: #fff; }
-    .btn-outline-secondary {
-      background: transparent;
-      border: 1px solid #6c757d;
-      color: #6c757d;
-    }
-    .btn-sm { padding: .3rem .6rem; font-size: .8rem; }
-    .btn-lg { padding: .6rem 1.4rem; font-size: 1rem; }
+.nb-logo-wrap img {
+  width:48px !important;
+  height:48px !important;
+  min-width:48px !important;
+  max-width:48px !important;
+  object-fit:cover !important;
+  display:block !important;
+  border-radius:0 !important;
+}
 
-    /* ══ Forms ══ */
-    .form-label { font-size: .875rem; font-weight: 500; display: block; margin-bottom: .35rem; }
-    .form-control, .form-select {
-      width: 100%;
-      padding: .45rem .75rem;
-      border: 1px solid #ced4da;
-      border-radius: 6px;
-      font-size: .875rem;
-      background: #fff;
-      outline: none;
-      transition: border-color .2s, box-shadow .2s;
-    }
-    .form-control:focus, .form-select:focus {
-      border-color: #<?= $_cp ?>;
-      box-shadow: 0 0 0 3px rgba(<?= implode(',', sscanf($_cp, '%02x%02x%02x') ?: [27,42,74]) ?>,.15);
-    }
-    .form-select-sm { padding: .25rem .5rem; font-size: .8rem; }
-    .input-group { display: flex; }
-    .input-group .form-control { border-radius: 6px 0 0 6px; }
-    .input-group .btn { border-radius: 0 6px 6px 0; }
-    .form-check { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-    .form-check-input { width: 1rem; height: 1rem; cursor: pointer; }
+.nb-brand-txt { line-height:1.2; }
+.nb-brand-txt h1 {
+  font-family:'Playfair Display',serif !important;
+  font-style:italic !important;
+  font-size:1.1rem !important;
+  color:#2a1a0a !important;
+  margin:0 !important;
+  padding:0 !important;
+  line-height:1.15 !important;
+  white-space:nowrap !important;
+  font-weight:600 !important;
+}
+.nb-brand-txt small {
+  font-size:0.6rem !important;
+  color:#6b4030 !important;
+  letter-spacing:1.3px !important;
+  text-transform:uppercase !important;
+  display:block !important;
+  white-space:nowrap !important;
+  font-family:'Lato',sans-serif !important;
+  margin:0 !important;
+  padding:0 !important;
+}
 
-    /* ══ Badges ══ */
-    .badge {
-      display: inline-block;
-      padding: .2rem .5rem;
-      border-radius: 20px;
-      font-size: .7rem;
-      font-weight: 600;
-    }
-    .bg-light { background: #f8f9fa; }
+.nb-search {
+  flex:1 !important;
+  max-width:340px !important;
+  min-width:0 !important;
+  position:relative !important;
+}
+.nb-search input {
+  width:100% !important;
+  padding:8px 12px 8px 34px !important;
+  border:1.5px solid #f0d8c8 !important;
+  border-radius:24px !important;
+  background:#fff !important;
+  font-size:13px !important;
+  color:#2a1a0a !important;
+  outline:none !important;
+  font-family:'Lato',sans-serif !important;
+  display:block !important;
+}
+.nb-search::before {
+  content:'🔍';
+  position:absolute !important;
+  left:11px !important;
+  top:50% !important;
+  transform:translateY(-50%) !important;
+  font-size:13px !important;
+  pointer-events:none !important;
+  z-index:1 !important;
+}
 
-    /* ══ Paginación ══ */
-    .pagination { display: flex; list-style: none; gap: .25rem; padding: 0; }
-    .page-item .page-link {
-      display: block;
-      padding: .4rem .75rem;
-      border: 1px solid #dee2e6;
-      border-radius: 6px;
-      color: #<?= $_cp ?>;
-      text-decoration: none;
-      transition: background .2s;
-    }
-    .page-item.active .page-link { background: #<?= $_cp ?>; color: #fff; border-color: #<?= $_cp ?>; }
-    .page-item .page-link:hover { background: #f8f9fa; }
+.nb-actions {
+  display:flex !important;
+  align-items:center !important;
+  gap:8px !important;
+  flex-shrink:0 !important;
+}
 
-    /* ══ Breadcrumb ══ */
-    .breadcrumb { display: flex; gap: .5rem; list-style: none; padding: 0; font-size: .85rem; }
-    .breadcrumb-item + .breadcrumb-item::before { content: "/"; color: #adb5bd; }
-    .breadcrumb-item a { color: #<?= $_cp ?>; text-decoration: none; }
-    .breadcrumb-item.active { color: #6c757d; }
+.nb-btn-login {
+  border:1.5px solid #8B6914 !important;
+  color:#8B6914 !important;
+  padding:7px 14px !important;
+  border-radius:24px !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+  text-decoration:none !important;
+  white-space:nowrap !important;
+  background:transparent !important;
+  font-family:'Lato',sans-serif !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:4px !important;
+}
 
-    /* ══ Alertas ══ */
-    .alert { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: .875rem; }
-    .alert-danger { background: #fff5f5; color: #c0392b; border: 1px solid #fecaca; }
-    .alert-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
-    .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
-    .alert-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.nb-btn-cart {
+  position:relative !important;
+  background:#2a1a0a !important;
+  color:#FDF6EE !important;
+  width:38px !important;
+  height:38px !important;
+  min-width:38px !important;
+  border-radius:50% !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  font-size:16px !important;
+  text-decoration:none !important;
+  flex-shrink:0 !important;
+  line-height:1 !important;
+}
 
-    /* ══ Tables ══ */
-    .table { width: 100%; border-collapse: collapse; font-size: .875rem; }
-    .table th, .table td { padding: .6rem .75rem; border-bottom: 1px solid #e9ecef; text-align: left; }
-    .table th { font-weight: 600; background: #f8f9fa; }
-    .table-hover tr:hover td { background: #f8f9fa; }
-    .table-responsive { overflow-x: auto; }
+.nb-cart-badge {
+  position:absolute !important;
+  top:-4px !important;
+  right:-4px !important;
+  background:#c8102e !important;
+  color:#fff !important;
+  border-radius:50% !important;
+  width:17px !important;
+  height:17px !important;
+  font-size:9px !important;
+  font-weight:700 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  font-family:'Lato',sans-serif !important;
+}
 
-    /* ══ Hero section ══ */
-    .hero-section {
-      background: linear-gradient(135deg, #<?= $_cp ?> 0%, #<?= $_cs ?> 100%);
-      color: #fff;
-      padding: 4rem 1rem;
-      text-align: center;
-    }
-    .hero-section h1 { font-size: 2.2rem; font-weight: 800; margin-bottom: .75rem; }
-    .hero-section p { font-size: 1.1rem; opacity: .9; margin-bottom: 1.5rem; }
+.nb-btn-ws {
+  background:#c8102e !important;
+  color:#fff !important;
+  padding:8px 16px !important;
+  border-radius:24px !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+  text-decoration:none !important;
+  white-space:nowrap !important;
+  font-family:'Lato',sans-serif !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:4px !important;
+}
 
-    /* ══ Misc ══ */
-    .rounded { border-radius: 8px; }
-    .rounded-circle { border-radius: 50%; }
-    img { max-width: 100%; }
-    hr { border: none; border-top: 1px solid #e9ecef; margin: 1.5rem 0; }
+@media(max-width:680px){
+  .nb-search { display:none !important; }
+  .nb-btn-ws { display:none !important; }
+}
+
+/* ---- Utilidades de marca ------------------------------------ */
+.text-marino  { color:#2a1a0a !important; }
+.text-dorado  { color:#8B6914 !important; }
+.btn-marino   { background:#2a1a0a !important; color:#FDF6EE !important; border:none !important; }
+.btn-marino:hover { background:#8B6914 !important; color:#fff !important; }
+.bg-marino-soft { background:rgba(42,26,10,.10) !important; }
+
+/* ---- Tarjetas de producto (catálogo + relacionados) --------- */
+.product-card {
+  background:#fff !important;
+  border:1px solid #f0d8c8 !important;
+  border-radius:12px !important;
+  overflow:hidden !important;
+  display:flex !important;
+  flex-direction:column !important;
+  position:relative !important;
+  transition:box-shadow .2s,transform .2s;
+}
+.product-card:hover {
+  box-shadow:0 6px 24px rgba(139,105,20,.15) !important;
+  transform:translateY(-2px) !important;
+}
+/* IMAGEN FIJA: todas las fotos al mismo tamaño sin excepción */
+.product-img {
+  display:block !important;
+  width:100% !important;
+  height:220px !important;
+  min-height:220px !important;
+  max-height:220px !important;
+  object-fit:cover !important;
+  object-position:center top !important;
+  background:#f5ece3 !important;
+  flex-shrink:0 !important;
+}
+.product-body {
+  padding:12px 14px 14px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  flex:1 !important;
+}
+.product-title {
+  font-family:'Lato',sans-serif !important;
+  font-size:.95rem !important;
+  font-weight:700 !important;
+  color:#2a1a0a !important;
+  line-height:1.3 !important;
+  display:-webkit-box !important;
+  -webkit-line-clamp:2 !important;
+  -webkit-box-orient:vertical !important;
+  overflow:hidden !important;
+}
+.product-title:hover { color:#8B6914 !important; }
+.product-badge {
+  position:absolute !important;
+  top:10px !important;
+  left:10px !important;
+  background:#c8102e !important;
+  color:#fff !important;
+  font-size:.68rem !important;
+  font-weight:700 !important;
+  padding:3px 8px !important;
+  border-radius:20px !important;
+  letter-spacing:.5px !important;
+  z-index:2 !important;
+}
+.product-price { margin-top:auto !important; }
+.btn-agregar {
+  background:#2a1a0a !important;
+  color:#FDF6EE !important;
+  border:none !important;
+  border-radius:8px !important;
+  padding:8px !important;
+  font-size:.85rem !important;
+  font-weight:600 !important;
+  cursor:pointer !important;
+  width:100% !important;
+  margin-top:8px !important;
+}
+.btn-agregar:hover { background:#8B6914 !important; color:#fff !important; }
+
+/* Carrito lateral */
+.carrito-item { display:flex !important; align-items:center !important; gap:14px !important; padding:14px 0 !important; border-bottom:1px solid #f0d8c8 !important; }
+.carrito-item img { width:72px !important; height:72px !important; object-fit:cover !important; border-radius:10px !important; }
+
+/* ---- Botón flotante WhatsApp -------------------------------- */
+.afd-wa-float {
+  position:fixed !important;
+  bottom:24px !important;
+  right:24px !important;
+  z-index:9000 !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:0 !important;
+  text-decoration:none !important;
+}
+.afd-wa-float-btn {
+  width:56px !important;
+  height:56px !important;
+  background:#25D366 !important;
+  border-radius:50% !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  font-size:28px !important;
+  box-shadow:0 4px 16px rgba(37,211,102,.45) !important;
+  color:#fff !important;
+  transition:transform .2s,box-shadow .2s;
+  line-height:1 !important;
+}
+.afd-wa-float-btn:hover {
+  transform:scale(1.1) !important;
+  box-shadow:0 6px 24px rgba(37,211,102,.6) !important;
+}
+.afd-wa-float-label {
+  background:#fff !important;
+  color:#128C7E !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+  padding:6px 12px !important;
+  border-radius:24px 0 0 24px !important;
+  margin-right:-2px !important;
+  box-shadow:0 2px 8px rgba(0,0,0,.12) !important;
+  font-family:'Lato',sans-serif !important;
+  white-space:nowrap !important;
+  opacity:0 !important;
+  transform:translateX(10px) !important;
+  transition:opacity .2s,transform .2s;
+  pointer-events:none !important;
+}
+.afd-wa-float:hover .afd-wa-float-label {
+  opacity:1 !important;
+  transform:translateX(0) !important;
+}
+@media(max-width:480px){
+  .afd-wa-float-label { display:none !important; }
+  .afd-wa-float-btn { width:50px !important; height:50px !important; font-size:24px !important; }
+}
   </style>
+<?php
+$_ga4 = '';
+try { $_ga4 = (string)(DB::config('ga4_id') ?? ''); } catch (Throwable $e) { $_ga4 = ''; }
+if (preg_match('/^G-[A-Z0-9]{4,15}$/', $_ga4)): ?>
+<script>
+/* Google Analytics 4: solo se carga si el visitante aceptó el aviso de cookies */
+(function(){
+  try { if (localStorage.getItem('afd_cookies') !== 'ok') return; } catch(e){ return; }
+  var s=document.createElement('script'); s.async=true;
+  s.src='https://www.googletagmanager.com/gtag/js?id=<?php echo $_ga4 ?>';
+  document.head.appendChild(s);
+  window.dataLayer=window.dataLayer||[]; function gtag(){dataLayer.push(arguments);}
+  gtag('js',new Date()); gtag('config','<?php echo $_ga4 ?>',{anonymize_ip:true});
+})();
+</script>
+<?php endif; ?>
 </head>
 <body>
-<nav class="navbar">
-  <a class="navbar-brand" href="<?= defined('BASE_URL') ? BASE_URL : '/' ?>">
-    <?= esc($_config_nombre) ?>
-    <?php if ($_config_slogan): ?>
-    <span><?= esc($_config_slogan) ?></span>
-    <?php endif; ?>
+
+<!-- Video Overlay global -->
+<div id="afdVideoOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#2a1a0a;border-radius:14px;overflow:hidden;width:92%;max-width:760px;box-shadow:0 20px 60px rgba(0,0,0,.5);">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.12);">
+      <h4 id="afdVideoTitle" style="color:#FDF6EE;font-family:'Playfair Display',serif;font-style:italic;margin:0;font-size:1rem;">🌹 Dicho con Amor</h4>
+      <button id="afdVideoClose" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px;line-height:1;">✕</button>
+    </div>
+    <div style="position:relative;padding-bottom:56.25%;height:0;">
+      <iframe id="afdVideoIframe" src="" allowfullscreen allow="autoplay;encrypted-media" style="position:absolute;inset:0;width:100%;height:100%;border:none;"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BOTÓN FLOTANTE WHATSAPP ===== -->
+<?php if ($_ws_num): ?>
+<a class="afd-wa-float"
+   href="https://wa.me/<?php echo htmlspecialchars($_ws_num) ?>?text=<?php echo urlencode('Hola, quiero hacer un pedido 🌹') ?>"
+   target="_blank" rel="noopener noreferrer"
+   title="Escríbenos por WhatsApp" aria-label="Contactar por WhatsApp">
+  <span class="afd-wa-float-label">¡Escríbenos!</span>
+  <span class="afd-wa-float-btn">
+    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 32 32" fill="white" aria-hidden="true">
+      <path d="M16 3C9.37 3 4 8.37 4 15c0 2.63.86 5.06 2.32 7.03L4 29l7.21-2.3A11.94 11.94 0 0016 27c6.63 0 12-5.37 12-12S22.63 3 16 3zm0 22c-2.02 0-3.9-.54-5.52-1.48l-.4-.23-4.27 1.37 1.4-4.16-.25-.42A9.95 9.95 0 016 15c0-5.52 4.48-10 10-10s10 4.48 10 10-4.48 10-10 10zm5.4-7.4c-.29-.15-1.72-.85-1.99-.95-.27-.1-.46-.15-.65.15-.2.29-.75.95-.92 1.14-.17.19-.34.21-.63.07-.29-.15-1.23-.45-2.34-1.44-.87-.77-1.45-1.72-1.62-2.01-.17-.29-.02-.45.13-.6.13-.13.29-.34.44-.51.15-.17.19-.29.29-.48.1-.19.05-.36-.02-.51-.07-.15-.65-1.56-.89-2.14-.23-.56-.47-.48-.65-.49h-.55c-.19 0-.5.07-.76.36-.27.29-1.01 1-.01 2.44 1 1.44 2.03 2.68 4.5 3.65 2.47.97 2.47.65 2.92.6.44-.05 1.42-.58 1.62-1.14.19-.56.19-1.04.13-1.14-.06-.1-.25-.16-.54-.3z"/>
+    </svg>
+  </span>
+</a>
+<?php endif; ?>
+
+<!-- ===== NAVBAR ===== -->
+<nav id="afd-nav">
+
+  <!-- Logo + nombre -->
+  <a class="nb-brand" href="<?php echo htmlspecialchars($_base); ?>">
+    <span class="nb-logo-wrap">
+      <img src="<?php echo htmlspecialchars($_base); ?>public/img/logo-dca.png"
+           alt="Dicho con Amor"
+           width="48" height="48"
+           style="width:48px;height:48px;object-fit:cover;display:block;">
+    </span>
+    <span class="nb-brand-txt">
+      <h1>Dicho con Amor</h1>
+      <small>Florería · Chocolatería · Regalos · Puno</small>
+    </span>
   </a>
 
-  <form class="nav-search" method="get" action="<?= defined('BASE_URL') ? BASE_URL : '/' ?>catalogo.php">
-    <input type="text" name="q" placeholder="<?= t('Buscar producto...','Search product...') ?>"
-           value="<?= isset($_GET['q']) ? esc($_GET['q']) : '' ?>">
-    <button type="submit">&#128269;</button>
+  <!-- Búsqueda -->
+  <form class="nb-search" method="get" action="<?php echo htmlspecialchars($_base); ?>catalogo.php" role="search">
+    <input type="search" name="q" placeholder="Buscar ramos, chocofresas, regalos...">
   </form>
 
-  <ul class="nav-links">
-    <li><a href="<?= defined('BASE_URL') ? BASE_URL : '/' ?>catalogo.php"><?= t('Catálogo','Catalog') ?></a></li>
-    <li>
-      <a class="btn-carrito" href="<?= defined('BASE_URL') ? BASE_URL : '/' ?>carrito.php">
-        &#128722; <?= t('Carrito','Cart') ?>
-        <?php if ($_carrito_total > 0): ?>
-        <span class="badge-carrito"><?= $_carrito_total ?></span>
-        <?php endif; ?>
-      </a>
-    </li>
-  </ul>
+  <!-- Acciones -->
+  <div class="nb-actions">
+    <a class="nb-btn-login" href="<?php echo htmlspecialchars($_base); ?>catalogo.php">🛍️ Catálogo</a>
+    <a class="nb-btn-login" href="<?php echo htmlspecialchars($_base); ?>contacto.php">✉️ Contacto</a>
+
+    <a class="nb-btn-cart" href="<?php echo htmlspecialchars($_base); ?>carrito.php" title="Ver carrito">
+      🛒<span class="nb-cart-badge" id="cartBadge"><?php echo $_cart_count; ?></span>
+    </a>
+
+    <a class="nb-btn-ws" href="<?php echo htmlspecialchars($_ws_url); ?>" target="_blank" rel="noopener noreferrer">
+      🌹 WhatsApp
+    </a>
+  </div>
+
 </nav>
-<main>

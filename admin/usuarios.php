@@ -1,10 +1,8 @@
 <?php
 
 
-require_once __DIR__ . '/../includes/funciones.php';
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/includes/admin_auth.php';
 
-require_once __DIR__ . '/includes/admin_header.php';
 
 requirePerm('usuarios', 'ver');
 
@@ -13,7 +11,8 @@ $msg = '';
 $accion = $_GET['accion'] ?? 'lista';
 
 // ── POST: guardar / editar / eliminar ─────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    csrfVerify();
     requirePerm('usuarios', 'editar');
     $post_accion = $_POST['accion'] ?? '';
 
@@ -85,6 +84,8 @@ $edit = null;
 if (isset($_GET['editar'])) {
     $edit = $db->fetchOne("SELECT * FROM usuarios WHERE id=?", [(int)$_GET['editar']]);
 }
+
+include __DIR__ . '/includes/admin_header.php';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -96,7 +97,7 @@ if (isset($_GET['editar'])) {
   <?php endif; ?>
 </div>
 
-<?= $msg ?>
+<?php echo $msg ?>
 
 <!-- Tabla de usuarios -->
 <div class="card bg-dark border-secondary">
@@ -116,12 +117,12 @@ if (isset($_GET['editar'])) {
       <tbody>
       <?php foreach ($usuarios as $u): ?>
         <tr>
-          <td><code><?= esc($u['usuario']) ?></code></td>
-          <td><?= esc($u['nombre']) ?></td>
-          <td><small><?= esc($u['email']) ?></small></td>
+          <td><code><?php echo esc($u['usuario']) ?></code></td>
+          <td><?php echo esc($u['nombre']) ?></td>
+          <td><small><?php echo esc($u['email']) ?></small></td>
           <td>
-            <span class="badge" style="background:<?= esc($u['color_badge']) ?>">
-              <?= esc($u['rol_nombre']) ?>
+            <span class="badge" style="background:<?php echo esc($u['color_badge']) ?>">
+              <?php echo esc($u['rol_nombre']) ?>
             </span>
           </td>
           <td>
@@ -131,16 +132,17 @@ if (isset($_GET['editar'])) {
               <span class="badge bg-secondary">Inactivo</span>
             <?php endif; ?>
           </td>
-          <td><small><?= $u['ultimo_acceso'] ? date('d/m/Y H:i', strtotime($u['ultimo_acceso'])) : '—' ?></small></td>
+          <td><small><?php echo $u['ultimo_acceso'] ? date('d/m/Y H:i', strtotime($u['ultimo_acceso'])) : '—' ?></small></td>
           <td>
             <?php if (can('usuarios','editar')): ?>
-            <a href="?editar=<?= $u['id'] ?>" class="btn btn-outline-warning btn-sm">
+            <a href="?editar=<?php echo $u['id'] ?>" class="btn btn-outline-warning btn-sm">
               <i class="bi bi-pencil"></i>
             </a>
             <?php if ($u['id'] !== $_SESSION['user_id']): ?>
             <form method="post" class="d-inline" onsubmit="return confirm('¿Eliminar usuario?')">
+    <?php echo csrfField() ?>
               <input type="hidden" name="accion" value="eliminar">
-              <input type="hidden" name="id" value="<?= $u['id'] ?>">
+              <input type="hidden" name="id" value="<?php echo $u['id'] ?>">
               <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
             </form>
             <?php endif; ?>
@@ -156,12 +158,13 @@ if (isset($_GET['editar'])) {
 <!-- Formulario editar (si existe) -->
 <?php if ($edit): ?>
 <div class="card bg-dark border-warning mt-4">
-  <div class="card-header text-warning">✏️ Editar: <?= esc($edit['usuario']) ?></div>
+  <div class="card-header text-warning">✏️ Editar: <?php echo esc($edit['usuario']) ?></div>
   <div class="card-body">
     <form method="post">
+    <?php echo csrfField() ?>
       <input type="hidden" name="accion" value="guardar">
-      <input type="hidden" name="id" value="<?= $edit['id'] ?>">
-      <?= formUsuario($edit, $roles) ?>
+      <input type="hidden" name="id" value="<?php echo $edit['id'] ?>">
+      <?php echo formUsuario($edit, $roles) ?>
       <button class="btn btn-warning mt-2">Guardar cambios</button>
       <a href="usuarios.php" class="btn btn-secondary mt-2">Cancelar</a>
     </form>
@@ -178,9 +181,10 @@ if (isset($_GET['editar'])) {
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form method="post">
+    <?php echo csrfField() ?>
         <input type="hidden" name="accion" value="guardar">
         <div class="modal-body">
-          <?= formUsuario([], $roles, true) ?>
+          <?php echo formUsuario([], $roles, true) ?>
         </div>
         <div class="modal-footer border-warning">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

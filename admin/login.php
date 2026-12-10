@@ -9,26 +9,50 @@ if (userLoggedIn()) {
 
 $error = '';
 
+// Rate limiting por IP (OBS-16)
+$ip_key   = 'login_fail_' . md5($_SERVER['REMOTE_ADDR'] ?? '');
+$intentos = (int)($_SESSION[$ip_key] ?? 0);
+$bloqueado_hasta = (int)($_SESSION[$ip_key . '_until'] ?? 0);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $input    = trim($_POST['usuario'] ?? '');
-    $password = $_POST['password'] ?? '';
-    if ($input && $password) {
-        $user = DB::get()->fetchOne(
-            "SELECT u.*, r.nombre AS rol_nombre FROM usuarios u
-             JOIN roles r ON r.id = u.rol_id
-             WHERE (u.usuario = ? OR u.email = ?) AND u.activo = 1",
-            [$input, $input]
-        );
-        if ($user && password_verify($password, $user['password_hash'])) {
-            loginUser($user);
-            header('Location: ' . BASE_URL . 'admin/');
-            exit;
-        } else {
-            $error = 'Usuario o contraseña incorrectos.';
-            sleep(1);
-        }
+    // CSRF (OBS-12)
+    csrfVerify();
+
+    // Bloqueo temporal tras 5 intentos fallidos
+    if ($bloqueado_hasta > time()) {
+        $espera = $bloqueado_hasta - time();
+        $error  = "Demasiados intentos. Espera {$espera} segundos.";
     } else {
-        $error = 'Complete todos los campos.';
+        $input    = trim($_POST['usuario'] ?? '');
+        $password = $_POST['password'] ?? '';
+        if ($input && $password) {
+            $user = DB::get()->fetchOne(
+                "SELECT u.*, r.nombre AS rol_nombre FROM usuarios u
+                 JOIN roles r ON r.id = u.rol_id
+                 WHERE (u.usuario = ? OR u.email = ?) AND u.activo = 1",
+                [$input, $input]
+            );
+            if ($user && password_verify($password, $user['password_hash'])) {
+                // Login OK — limpiar contadores
+                unset($_SESSION[$ip_key], $_SESSION[$ip_key . '_until']);
+                loginUser($user);
+                header('Location: ' . BASE_URL . 'admin/');
+                exit;
+            } else {
+                $intentos++;
+                $_SESSION[$ip_key] = $intentos;
+                if ($intentos >= 5) {
+                    $_SESSION[$ip_key . '_until'] = time() + 300; // 5 min
+                    $_SESSION[$ip_key] = 0;
+                    $error = 'Demasiados intentos fallidos. Espera 5 minutos.';
+                } else {
+                    $error = 'Usuario o contraseña incorrectos. (' . (5 - $intentos) . ' intentos restantes)';
+                }
+                sleep(1);
+            }
+        } else {
+            $error = 'Complete todos los campos.';
+        }
     }
 }
 
@@ -47,7 +71,7 @@ $cs = $tema['color_secundario'] ?? 'C8A951';
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  background: #<?= htmlspecialchars($cp) ?>;
+  background: #<?php echo htmlspecialchars($cp) ?>;
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -62,7 +86,7 @@ body {
   box-shadow: 0 8px 32px rgba(0,0,0,.4);
 }
 .logo { text-align: center; font-size: 2.5rem; margin-bottom: .5rem; }
-h1 { text-align: center; color: #<?= htmlspecialchars($cs) ?>; font-size: 1.1rem; margin-bottom: .2rem; }
+h1 { text-align: center; color: #<?php echo htmlspecialchars($cs) ?>; font-size: 1.1rem; margin-bottom: .2rem; }
 .sub { text-align: center; color: #888; font-size: .8rem; margin-bottom: 1.5rem; }
 .error { background: #3a1a1a; border: 1px solid #c00; color: #f88; border-radius: 6px; padding: .6rem .9rem; font-size: .85rem; margin-bottom: 1rem; }
 label { display: block; color: #aaa; font-size: .8rem; margin-bottom: .3rem; }
@@ -79,7 +103,7 @@ input[type=text], input[type=password] {
   outline: none;
 }
 input[type=text]:focus, input[type=password]:focus {
-  border-color: #<?= htmlspecialchars($cs) ?>;
+  border-color: #<?php echo htmlspecialchars($cs) ?>;
 }
 input::placeholder { color: #555; }
 input:-webkit-autofill,
@@ -94,7 +118,7 @@ button {
   display: block;
   width: 100%;
   padding: 11px;
-  background: #<?= htmlspecialchars($cs) ?>;
+  background: #<?php echo htmlspecialchars($cs) ?>;
   color: #1B2A4A;
   font-weight: bold;
   font-size: 1rem;
@@ -115,15 +139,16 @@ button:hover { opacity: .9; }
   <p class="sub">Tienda MYPE · afrodita.org.pe</p>
 
   <?php if ($error): ?>
-  <div class="error">⚠ <?= htmlspecialchars($error) ?></div>
+  <div class="error">⚠ <?php echo htmlspecialchars($error) ?></div>
   <?php endif; ?>
 
   <form method="post" autocomplete="on">
+    <?php echo csrfField() ?>
     <div class="grupo">
       <label for="usuario">Usuario o email</label>
       <input type="text" id="usuario" name="usuario" placeholder="admin" required
              autocomplete="username"
-             value="<?= htmlspecialchars($_POST['usuario'] ?? '') ?>">
+             value="<?php echo htmlspecialchars($_POST['usuario'] ?? '') ?>">
     </div>
     <div class="grupo">
       <label for="password">Contraseña</label>
@@ -132,7 +157,7 @@ button:hover { opacity: .9; }
     <button type="submit">Ingresar</button>
   </form>
 
-  <a href="<?= BASE_URL ?>" class="back">← Ver la tienda</a>
+  <a href="<?php echo BASE_URL ?>" class="back">← Ver la tienda</a>
 </div>
 </body>
 </html>

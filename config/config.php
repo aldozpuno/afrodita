@@ -1,52 +1,11 @@
 <?php
-/**
- * config.php — Configuración central Tienda MYPE v2
- */
-
-// ── Base de datos ───────────────────────────────────────────────
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'mallku_tienda');
-define('DB_USER', 'mallku_afrodita');
-define('DB_PASS', 'AQUI_SU_PASSWORD');  // ← coloque aquí su contraseña
-define('DB_PORT', '3306');
-
-// ── URLs ─────────────────────────────────────────────────────────
-define('BASE_URL',  'https://tienda.afrodita.org.pe/');
-define('BASE_PATH', __DIR__ . '/../');
-
-// ── Contacto ─────────────────────────────────────────────────────
-define('WHATSAPP_NUM', '51900000000'); // ← coloque su número real
-
-// ── Modo depuración ───────────────────────────────────────────────
-define('DEBUG', false);
-
-// ── Sesión ───────────────────────────────────────────────────────
-if (session_status() === PHP_SESSION_NONE) {
-    ini_set('session.cookie_httponly', 1);
-    ini_set('session.use_strict_mode', 1);
-    ini_set('session.cookie_samesite', 'Lax');
-    if (!DEBUG) ini_set('session.cookie_secure', 1);
-    session_start();
-}
-
-// ── Zona horaria ─────────────────────────────────────────────────
+define('DB_HOST',    'localhost');
+define('DB_PORT',    '3306');
+define('DB_NAME',    'mallku_tienda');
+define('DB_USER',    'mallku_afrodita');
+define('DB_PASS',    'lTYpkv5jrq?x_25H');
+define('DB_CHARSET', 'utf8mb4');
+define('BASE_URL',   'https://tienda.afrodita.org.pe/');
+define('BASE_PATH',  dirname(__DIR__) . '/');
+define('DEBUG',      false);
 date_default_timezone_set('America/Lima');
-
-// ── Idioma por defecto ───────────────────────────────────────────
-if (!isset($_SESSION['lang'])) {
-    $_SESSION['lang'] = 'es';
-}
-
-// Cambio de idioma por query string
-if (isset($_GET['lang']) && in_array($_GET['lang'], ['es','en'], true)) {
-    $_SESSION['lang'] = $_GET['lang'];
-}
-
-// ── Debug / errores ───────────────────────────────────────────────
-if (DEBUG) {
-    error_reporting(E_ALL);
-    ini_set('display_errors', 1);
-} else {
-    error_reporting(0);
-    ini_set('display_errors', 0);
-}

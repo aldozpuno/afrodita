@@ -1,10 +1,28 @@
 <?php
 /**
- * setup.php — Herramienta de configuración inicial
- * ELIMINAR ESTE ARCHIVO después de configurar el primer SuperAdmin
+ * setup.php — Herramienta de configuración inicial (OBS-02)
+ * Se bloquea automáticamente si ya existe un SuperAdmin.
+ * ELIMINAR ESTE ARCHIVO después de configurar el primer SuperAdmin.
  */
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/db.php';
+
+// Bloquear si ya existe al menos un usuario con rol SuperAdmin activo
+try {
+    $admin_existe = DB::get()->fetchOne(
+        "SELECT id FROM usuarios WHERE rol_id=1 AND activo=1 LIMIT 1"
+    );
+    if ($admin_existe) {
+        http_response_code(403);
+        echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Bloqueado</title></head><body>';
+        echo '<h2 style="font-family:sans-serif;color:#c0392b;padding:2rem;">⛔ Setup bloqueado</h2>';
+        echo '<p style="font-family:sans-serif;padding:0 2rem;">Ya existe un administrador. Elimina este archivo (setup.php) del servidor.</p>';
+        echo '</body></html>';
+        exit;
+    }
+} catch (\Throwable $e) {
+    // Si la tabla no existe aún, permitir continuar con el setup
+}
 
 $msg   = '';
 $error = '';
@@ -69,8 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_superadmin'])) 
   <div class="card-header p-3">🛠 Tienda MYPE v2 — Configuración inicial</div>
   <div class="card-body p-4">
 
-    <?php if ($msg): ?><div class="alert alert-success"><?= htmlspecialchars($msg) ?></div><?php endif; ?>
-    <?php if ($error): ?><div class="alert alert-danger"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+    <?php if ($msg): ?><div class="alert alert-success"><?php echo htmlspecialchars($msg) ?></div><?php endif; ?>
+    <?php if ($error): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error) ?></div><?php endif; ?>
 
     <p class="text-muted small mb-3">Crea el primer usuario SuperAdmin para acceder al panel.</p>
 
@@ -93,8 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_superadmin'])) 
     </p>
     <p class="text-muted" style="margin-top:.5rem;">
       Después de crear el usuario, ve a:
-      <a href="<?= BASE_URL ?>admin/login.php" style="color:#C8A951;">
-        <?= BASE_URL ?>admin/login.php
+      <a href="<?php echo BASE_URL ?>admin/login.php" style="color:#C8A951;">
+        <?php echo BASE_URL ?>admin/login.php
       </a>
     </p>
   </div>

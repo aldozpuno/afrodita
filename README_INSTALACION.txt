@@ -62,3 +62,24 @@ PASO 6 — Acceder al panel
 • El .htaccess bloquea acceso directo a /config/ y /includes/
 • Las contraseñas usan bcrypt cost 12
 • Cada acción queda registrada en la tabla auditoria
+
+
+=====================================================================
+CAMBIOS v6.5 FINAL (2026-12-10)
+=====================================================================
+CRITICO
+- pedido.php: corregida la verificacion CSRF (la version 6.4 bloqueaba todos los pedidos).
+- carrito.php: quitar/actualizar/vaciar ahora usan POST + CSRF (antes GET sin proteccion) y respetan el stock.
+SEGURIDAD
+- pedido.php: honeypot antispam, limite de 5 intentos / 10 min, validacion de telefono y correo, longitudes maximas.
+- config/ e includes/ protegidos con .htaccess propio (la regla anterior no funcionaba).
+FUNCIONES NUEVAS
+- Aviso por correo a la tienda por cada pedido (usa el correo de Configuracion; si mail() falla, el pedido igual se registra).
+- Catalogo: filtro por rango de precio, paginacion compacta, contador "Todas" correcto, noindex en busquedas/filtros/paginas.
+- Producto: "Vistos recientemente".
+- Boton volver arriba y aviso de cookies. Google Analytics 4 opcional: guardar la clave 'ga4_id' (ej. G-XXXXXXX) en la tabla de configuracion; solo carga si el visitante acepta cookies.
+- Menu: se reemplazo el enlace roto "Mi cuenta" por Catalogo y Contacto; acceso admin discreto en el pie.
+SEO
+- sitemap.php (servido como /sitemap.xml via .htaccess) incluye contacto; corregido doble escape en titulos/descripciones.
+- Eliminado el comentario DEBUG del catalogo y public/js/tienda.js (obsoleto, sin uso).
+SUBIDA: solo por Administrador de archivos de Plesk (NO Git). config/config.php incluido con credenciales reales.

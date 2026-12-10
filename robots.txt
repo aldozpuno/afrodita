@@ -1,0 +1,18 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /config/
+Disallow: /includes/
+Disallow: /carrito.php?accion=
+Disallow: /pedido.php
+Disallow: /catalogo.php?*q=
+Disallow: /catalogo.php?*pagina=
+Disallow: /catalogo.php?*pmin=
+Disallow: /catalogo.php?*pmax=
+Disallow: /catalogo.php?*orden=
+
+Allow: /
+Allow: /catalogo.php
+Allow: /producto.php
+Allow: /index.php
+
+Sitemap: https://tienda.afrodita.org.pe/sitemap.xml

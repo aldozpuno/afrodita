@@ -1,18 +1,18 @@
 <?php
 
 
-require_once __DIR__ . '/../includes/funciones.php';
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/includes/admin_auth.php';
 
-require_once __DIR__ . '/includes/admin_header.php';
 
 requirePerm('promociones', 'ver');
+require_once __DIR__ . '/includes/admin_header.php';
 
 $db  = DB::get();
 $msg = '';
 
 // ── POST ──────────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrfVerify();
     requirePerm('promociones', 'crear');
     $post_accion = $_POST['accion'] ?? '';
 
@@ -87,7 +87,7 @@ if (isset($_GET['editar'])) {
   <?php endif; ?>
 </div>
 
-<?= $msg ?>
+<?php echo $msg ?>
 
 <!-- Resumen rápido -->
 <?php
@@ -98,7 +98,7 @@ $expiradas = count(array_filter($proms, fn($p)=>$p['estado_calc']==='expirada'))
   <div class="col-md-4">
     <div class="card text-center bg-dark border-success">
       <div class="card-body py-2">
-        <div class="fs-2 text-success fw-bold"><?= $activas ?></div>
+        <div class="fs-2 text-success fw-bold"><?php echo $activas ?></div>
         <small class="text-muted">Promociones activas</small>
       </div>
     </div>
@@ -106,7 +106,7 @@ $expiradas = count(array_filter($proms, fn($p)=>$p['estado_calc']==='expirada'))
   <div class="col-md-4">
     <div class="card text-center bg-dark border-secondary">
       <div class="card-body py-2">
-        <div class="fs-2 text-muted fw-bold"><?= $expiradas ?></div>
+        <div class="fs-2 text-muted fw-bold"><?php echo $expiradas ?></div>
         <small class="text-muted">Expiradas</small>
       </div>
     </div>
@@ -114,7 +114,7 @@ $expiradas = count(array_filter($proms, fn($p)=>$p['estado_calc']==='expirada'))
   <div class="col-md-4">
     <div class="card text-center bg-dark border-warning">
       <div class="card-body py-2">
-        <div class="fs-2 text-warning fw-bold"><?= count($proms) ?></div>
+        <div class="fs-2 text-warning fw-bold"><?php echo count($proms) ?></div>
         <small class="text-muted">Total creadas</small>
       </div>
     </div>
@@ -141,9 +141,9 @@ $expiradas = count(array_filter($proms, fn($p)=>$p['estado_calc']==='expirada'))
       <tbody>
       <?php foreach ($proms as $p): ?>
         <tr>
-          <td class="text-warning fw-bold"><?= esc($p['nombre']) ?></td>
+          <td class="text-warning fw-bold"><?php echo esc($p['nombre']) ?></td>
           <td><?php if ($p['codigo']): ?>
-            <code class="bg-secondary px-1 rounded"><?= esc($p['codigo']) ?></code>
+            <code class="bg-secondary px-1 rounded"><?php echo esc($p['codigo']) ?></code>
           <?php else: echo '<span class="text-muted">Automática</span>'; endif; ?></td>
           <td>
             <?php $tipos=['pct'=>'% Descuento','monto'=>'Monto fijo','envio_gratis'=>'Envío gratis'];
@@ -154,36 +154,38 @@ $expiradas = count(array_filter($proms, fn($p)=>$p['estado_calc']==='expirada'))
             elseif($p['tipo']==='monto') echo 'S/ '.$p['valor'];
             else echo '—'; ?>
           </td>
-          <td><?= $p['monto_minimo'] > 0 ? 'S/ '.$p['monto_minimo'] : '—' ?></td>
+          <td><?php echo $p['monto_minimo'] > 0 ? 'S/ '.$p['monto_minimo'] : '—' ?></td>
           <td>
-            <?= $p['fecha_inicio'] ? date('d/m/y', strtotime($p['fecha_inicio'])) : '∞' ?>
-            — <?= $p['fecha_fin'] ? date('d/m/y', strtotime($p['fecha_fin'])) : '∞' ?>
+            <?php echo $p['fecha_inicio'] ? date('d/m/y', strtotime($p['fecha_inicio'])) : '∞' ?>
+            — <?php echo $p['fecha_fin'] ? date('d/m/y', strtotime($p['fecha_fin'])) : '∞' ?>
           </td>
           <td>
-            <?= $p['usos_actuales'] ?>
-            <?= $p['limite_usos'] ? ' / '.$p['limite_usos'] : ' / ∞' ?>
+            <?php echo $p['usos_actuales'] ?>
+            <?php echo $p['limite_usos'] ? ' / '.$p['limite_usos'] : ' / ∞' ?>
           </td>
           <td>
             <?php $badges=['activa'=>'bg-success','inactiva'=>'bg-secondary','expirada'=>'bg-danger']; ?>
-            <span class="badge <?= $badges[$p['estado_calc']] ?>">
-              <?= ucfirst($p['estado_calc']) ?>
+            <span class="badge <?php echo $badges[$p['estado_calc']] ?>">
+              <?php echo ucfirst($p['estado_calc']) ?>
             </span>
           </td>
           <td>
             <?php if (can('promociones','editar')): ?>
-            <a href="?editar=<?= $p['id'] ?>" class="btn btn-outline-warning btn-sm">
+            <a href="?editar=<?php echo $p['id'] ?>" class="btn btn-outline-warning btn-sm">
               <i class="bi bi-pencil"></i>
             </a>
             <form method="post" class="d-inline">
+              <?php echo csrfField() ?>
               <input type="hidden" name="accion" value="toggle">
-              <input type="hidden" name="id" value="<?= $p['id'] ?>">
+              <input type="hidden" name="id" value="<?php echo $p['id'] ?>">
               <button class="btn btn-outline-secondary btn-sm" title="Activar/Desactivar">
-                <i class="bi bi-toggle-<?= $p['activo']?'on text-success':'off' ?>"></i>
+                <i class="bi bi-toggle-<?php echo $p['activo']?'on text-success':'off' ?>"></i>
               </button>
             </form>
             <form method="post" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
+              <?php echo csrfField() ?>
               <input type="hidden" name="accion" value="eliminar">
-              <input type="hidden" name="id" value="<?= $p['id'] ?>">
+              <input type="hidden" name="id" value="<?php echo $p['id'] ?>">
               <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
             </form>
             <?php endif; ?>
@@ -198,12 +200,12 @@ $expiradas = count(array_filter($proms, fn($p)=>$p['estado_calc']==='expirada'))
 <!-- Formulario editar -->
 <?php if ($edit): ?>
 <div class="card bg-dark border-warning mt-4">
-  <div class="card-header text-warning">✏️ Editar: <?= esc($edit['nombre']) ?></div>
+  <div class="card-header text-warning">✏️ Editar: <?php echo esc($edit['nombre']) ?></div>
   <div class="card-body">
     <form method="post">
       <input type="hidden" name="accion" value="guardar">
-      <input type="hidden" name="id" value="<?= $edit['id'] ?>">
-      <?= formPromo($edit) ?>
+      <input type="hidden" name="id" value="<?php echo $edit['id'] ?>">
+      <?php echo formPromo($edit) ?>
       <div class="mt-3">
         <button class="btn btn-warning">Guardar cambios</button>
         <a href="promociones.php" class="btn btn-secondary">Cancelar</a>
@@ -224,7 +226,7 @@ $expiradas = count(array_filter($proms, fn($p)=>$p['estado_calc']==='expirada'))
       <form method="post">
         <input type="hidden" name="accion" value="guardar">
         <div class="modal-body">
-          <?= formPromo([]) ?>
+          <?php echo formPromo([]) ?>
         </div>
         <div class="modal-footer border-warning">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

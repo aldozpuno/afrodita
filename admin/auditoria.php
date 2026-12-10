@@ -1,12 +1,11 @@
 <?php
 
 
-require_once __DIR__ . '/../includes/funciones.php';
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/includes/admin_auth.php';
 
-require_once __DIR__ . '/includes/admin_header.php';
 
 requirePerm('auditoria', 'ver');
+require_once __DIR__ . '/includes/admin_header.php';
 
 $db = DB::get();
 $page     = max(1, (int)($_GET['page'] ?? 1));
@@ -49,7 +48,7 @@ $iconos = [
 
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h2 class="h5 mb-0">📋 Registro de Auditoría</h2>
-  <span class="text-muted small"><?= number_format($total) ?> registros</span>
+  <span class="text-muted small"><?php echo number_format($total) ?> registros</span>
 </div>
 
 <!-- Filtro por usuario -->
@@ -57,8 +56,8 @@ $iconos = [
   <select name="usuario_id" class="form-select form-select-sm bg-dark text-light border-secondary" style="max-width:200px;">
     <option value="">Todos los usuarios</option>
     <?php foreach ($usuarios as $u): ?>
-    <option value="<?= $u['id'] ?>" <?= $filtro_user==$u['id']?'selected':'' ?>>
-      <?= esc($u['nombre']) ?> (<?= esc($u['usuario']) ?>)
+    <option value="<?php echo $u['id'] ?>" <?php echo $filtro_user==$u['id']?'selected':'' ?>>
+      <?php echo esc($u['nombre']) ?> (<?php echo esc($u['usuario']) ?>)
     </option>
     <?php endforeach; ?>
   </select>
@@ -84,22 +83,22 @@ $iconos = [
       <tbody>
       <?php foreach ($logs as $log): ?>
         <tr>
-          <td class="text-muted"><?= date('d/m/y H:i:s', strtotime($log['created_at'])) ?></td>
+          <td class="text-muted"><?php echo date('d/m/y H:i:s', strtotime($log['created_at'])) ?></td>
           <td>
             <?php if ($log['nombre_usuario']): ?>
-            <span class="text-warning"><?= esc($log['login']) ?></span>
-            <small class="text-muted d-block"><?= esc($log['nombre_usuario']) ?></small>
+            <span class="text-warning"><?php echo esc($log['login']) ?></span>
+            <small class="text-muted d-block"><?php echo esc($log['nombre_usuario']) ?></small>
             <?php else: ?>
             <span class="text-muted">Sistema</span>
             <?php endif; ?>
           </td>
           <td>
-            <?= $iconos[$log['accion']] ?? $iconos['default'] ?>
-            <?= esc($log['accion']) ?>
+            <?php echo $iconos[$log['accion']] ?? $iconos['default'] ?>
+            <?php echo esc($log['accion']) ?>
           </td>
-          <td><small class="text-muted"><?= esc($log['tabla_afectada'] ?? '—') ?></small></td>
-          <td><small class="text-muted"><?= $log['registro_id'] ?: '—' ?></small></td>
-          <td><small class="text-muted"><?= esc($log['ip_address'] ?? '—') ?></small></td>
+          <td><small class="text-muted"><?php echo esc($log['tabla_afectada'] ?? '—') ?></small></td>
+          <td><small class="text-muted"><?php echo $log['registro_id'] ?: '—' ?></small></td>
+          <td><small class="text-muted"><?php echo esc($log['ip_address'] ?? '—') ?></small></td>
         </tr>
       <?php endforeach; ?>
       <?php if (empty($logs)): ?>
@@ -115,10 +114,10 @@ $iconos = [
 <nav class="mt-3">
   <ul class="pagination pagination-sm justify-content-center">
     <?php for ($i=1; $i<=$paginas; $i++): ?>
-    <li class="page-item <?= $i===$page?'active':'' ?>">
+    <li class="page-item <?php echo $i===$page?'active':'' ?>">
       <a class="page-link bg-dark border-secondary text-light"
-         href="?page=<?= $i ?><?= $filtro_user?"&usuario_id={$filtro_user}":'' ?>">
-        <?= $i ?>
+         href="?page=<?php echo $i ?><?php echo $filtro_user?"&usuario_id={$filtro_user}":'' ?>">
+        <?php echo $i ?>
       </a>
     </li>
     <?php endfor; ?>

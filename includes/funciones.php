@@ -56,7 +56,11 @@ function carrito(): array {
 
 /** Total de ítems en el carrito */
 function carritoTotal(): int {
-    return array_sum(array_column(carrito(), 'qty'));
+    $total = 0;
+    foreach (carrito() as $item) {
+        $total += (int)($item['qty'] ?? $item['cantidad'] ?? 1);
+    }
+    return $total;
 }
 
 /** Suma total del carrito */
@@ -121,7 +125,12 @@ function getProductosDestacados(int $limite = 8): array {
 
 function getCategorias(): array {
     return DB::get()->fetchAll(
-        "SELECT * FROM categorias WHERE activo=1 ORDER BY orden, nombre"
+        "SELECT c.*, COUNT(p.id) AS total_productos
+         FROM categorias c
+         LEFT JOIN productos p ON p.categoria_id = c.id AND p.activo = 1
+         WHERE c.activo = 1
+         GROUP BY c.id
+         ORDER BY c.orden, c.nombre"
     );
 }
 
@@ -226,91 +235,219 @@ function usarPromocion(int $promo_id): void {
 // ── Pedidos ───────────────────────────────────────────────────────
 
 function crearPedido(array $datos, int $promo_id = 0): int {
+    $db       = DB::get();
     $carrito  = carrito();
-    $subtotal = carritoSubtotal();
-    $descuento = 0.0;
+    if (empty($carrito)) return 0;
 
+    // Recalcular precios y verificar stock desde BD (OBS-10 + OBS-15)
+    $subtotal  = 0.0;
+    $ids       = array_column(array_values($carrito), 'id');
+    $phs       = implode(',', array_fill(0, count($ids), '?'));
+    $productos_db = $db->fetchAll(
+        "SELECT id, nombre, precio, precio_oferta, stock FROM productos WHERE id IN ($phs) AND activo=1",
+        $ids
+    );
+    $precios_db = [];
+    $stock_db   = [];
+    foreach ($productos_db as $p) {
+        $precios_db[$p['id']] = (float)($p['precio_oferta'] ?: $p['precio']);
+        $stock_db[$p['id']]   = (int)$p['stock'];
+    }
+
+    // OBS-10: validar stock disponible antes de crear el pedido
+    foreach ($carrito as $item) {
+        $qty_pedida = (int)$item['qty'];
+        $stock_disp = $stock_db[$item['id']] ?? 0;
+        if ($stock_disp < $qty_pedida) return 0; // stock insuficiente
+    }
+
+    foreach ($carrito as $item) {
+        $precio_real = $precios_db[$item['id']] ?? (float)$item['precio'];
+        $subtotal   += $precio_real * (int)$item['qty'];
+    }
+
+    $descuento = 0.0;
     if ($promo_id) {
-        $promo = DB::get()->fetchOne("SELECT * FROM promociones WHERE id=?", [$promo_id]);
+        $promo = $db->fetchOne("SELECT * FROM promociones WHERE id=?", [$promo_id]);
         if ($promo) {
             $descuento = calcularDescuento($promo, $subtotal);
-            usarPromocion($promo_id);
         }
     }
 
-    $total = max(0, $subtotal - $descuento);
+    $total  = max(0.0, $subtotal - $descuento);
+    $metodo = $datos['metodo_pago'] ?? $datos['metodo'] ?? 'whatsapp';
 
-    DB::get()->query(
-        "INSERT INTO pedidos (promocion_id, nombre_cliente, telefono, email, direccion_entrega, notas, metodo_pago, subtotal, descuento, total)
-         VALUES (?,?,?,?,?,?,?,?,?,?)",
-        [
-            $promo_id ?: null,
-            $datos['nombre'], $datos['telefono'], $datos['email'] ?? '',
-            $datos['direccion'] ?? '', $datos['notas'] ?? '',
-            $datos['metodo'] ?? 'whatsapp',
-            $subtotal, $descuento, $total
-        ]
-    );
-    $pedido_id = DB::get()->lastId();
-
-    foreach ($carrito as $item) {
-        $precio = (float)$item['precio'];
-        DB::get()->query(
-            "INSERT INTO pedido_items (pedido_id, producto_id, nombre_producto, cantidad, precio_unitario, subtotal)
-             VALUES (?,?,?,?,?,?)",
-            [$pedido_id, $item['id'], $item['nombre'], $item['qty'], $precio, $precio * $item['qty']]
+    // Transacción atómica (OBS-09)
+    $db->begin();
+    try {
+        $db->query(
+            "INSERT INTO pedidos (promocion_id, nombre_cliente, telefono, email, direccion_entrega, notas, metodo_pago, subtotal, descuento, total)
+             VALUES (?,?,?,?,?,?,?,?,?,?)",
+            [
+                $promo_id ?: null,
+                $datos['nombre'], $datos['telefono'], $datos['email'] ?? '',
+                $datos['direccion'] ?? '', $datos['notas'] ?? '',
+                $metodo, $subtotal, $descuento, $total
+            ]
         );
+        $pedido_id = $db->lastId();
+
+        foreach ($carrito as $item) {
+            $precio_real = $precios_db[$item['id']] ?? (float)$item['precio'];
+            $qty         = (int)$item['qty'];
+
+            $db->query(
+                "INSERT INTO pedido_items (pedido_id, producto_id, nombre_producto, cantidad, precio_unitario, subtotal)
+                 VALUES (?,?,?,?,?,?)",
+                [
+                    $pedido_id, $item['id'], $item['nombre'],
+                    $qty, $precio_real, $precio_real * $qty
+                ]
+            );
+
+            // OBS-10: descontar stock atómicamente dentro de la transacción
+            // MAX(stock - qty, 0) como seguro adicional contra negativos
+            $db->query(
+                "UPDATE productos SET stock = GREATEST(stock - ?, 0) WHERE id = ? AND activo = 1",
+                [$qty, $item['id']]
+            );
+        }
+
+        // Registrar uso de promoción dentro de la transacción
+        if ($promo_id && $descuento > 0) {
+            usarPromocion($promo_id);
+        }
+
+        $db->commit();
+    } catch (\Throwable $e) {
+        $db->rollback();
+        return 0;
     }
 
-    vaciarCarrito();
-    return $pedido_id;
+    return (int)$pedido_id;
 }
 
 // ── WhatsApp ──────────────────────────────────────────────────────
 
 function mensajeWhatsApp(int $pedido_id = 0): string {
-    $wa = DB::config('whatsapp') ?: '51900000000';
-    $nombre_tienda = DB::config('nombre_tienda') ?: 'Tienda MYPE';
+    $wa            = preg_replace('/\D/', '', DB::config('whatsapp') ?: '51900000000');
+    $nombre_tienda = DB::config('nombre_tienda') ?: 'Dicho con Amor';
 
     if ($pedido_id) {
         $pedido = DB::get()->fetchOne("SELECT * FROM pedidos WHERE id=?", [$pedido_id]);
-        $items  = DB::get()->fetchAll("SELECT * FROM pedido_items WHERE pedido_id=?", [$pedido_id]);
-        $lineas = ["*Pedido #{$pedido_id} — {$nombre_tienda}*", ""];
+        $items  = DB::get()->fetchAll(
+            "SELECT pi.*,
+                    COALESCE(pi.nombre_producto, pr.nombre, '(Producto)') AS nombre_producto,
+                    pr.imagen_principal,
+                    pr.id AS prod_id
+             FROM pedido_items pi
+             LEFT JOIN productos pr ON pr.id = pi.producto_id
+             WHERE pi.pedido_id=?",
+            [$pedido_id]
+        );
+        $lineas = [
+            "🛍️ *Pedido #{$pedido_id} — {$nombre_tienda}*",
+            "━━━━━━━━━━━━━━━━━━",
+        ];
         foreach ($items as $it) {
-            $lineas[] = "• {$it['nombre_producto']} ×{$it['cantidad']} = " . moneda($it['subtotal']);
+            $sub = (float)($it['subtotal'] ?? ($it['precio_unitario'] * $it['cantidad']));
+            $lineas[] = "• {$it['nombre_producto']} ×{$it['cantidad']} → " . moneda($sub);
+            // URL de imagen: se muestra como vista previa en WA al recibirla
+            if (!empty($it['imagen_principal'])) {
+                $lineas[] = "  📷 " . imgUrl($it['imagen_principal']);
+            } elseif (!empty($it['prod_id'])) {
+                // Fallback: enlace a la página del producto
+                $lineas[] = "  🔗 " . BASE_URL . "producto.php?id=" . (int)$it['prod_id'];
+            }
         }
+        $lineas[] = "━━━━━━━━━━━━━━━━━━";
         if ($pedido && (float)$pedido['descuento'] > 0) {
-            $lineas[] = "Descuento: -" . moneda($pedido['descuento']);
+            $lineas[] = "🏷️ Descuento: -" . moneda($pedido['descuento']);
+        }
+        $lineas[] = "💰 *Total: " . moneda((float)($pedido['total'] ?? 0)) . "*";
+        $lineas[] = "";
+        $lineas[] = "👤 Cliente: {$pedido['nombre_cliente']}";
+        $lineas[] = "📱 Teléfono: {$pedido['telefono']}";
+        if (!empty($pedido['direccion'])) {
+            $lineas[] = "📍 Dirección: {$pedido['direccion']}";
+        }
+        if (!empty($pedido['notas'])) {
+            $lineas[] = "📝 Notas: {$pedido['notas']}";
         }
         $lineas[] = "";
-        $lineas[] = "*Total: " . moneda((float)($pedido['total'] ?? 0)) . "*";
-        $lineas[] = "Cliente: {$pedido['nombre_cliente']} | {$pedido['telefono']}";
-        $msg = implode("\n", $lineas);
+        $lineas[] = "✅ Confirmo mi pedido y espero coordinación de entrega.";
     } else {
-        $lineas = ["*Pedido — {$nombre_tienda}*", ""];
+        // Sin pedido registrado (raro, fallback)
+        $lineas = ["🛍️ *Pedido — {$nombre_tienda}*", "━━━━━━━━━━━━━━━━━━"];
         foreach (carrito() as $item) {
-            $lineas[] = "• {$item['nombre']} ×{$item['qty']} = " . moneda((float)$item['precio'] * $item['qty']);
+            $q = (int)($item['qty'] ?? 1);
+            $lineas[] = "• {$item['nombre']} ×{$q} → " . moneda((float)$item['precio'] * $q);
+            if (!empty($item['imagen'])) {
+                $lineas[] = "  📷 " . imgUrl($item['imagen']);
+            }
         }
+        $lineas[] = "━━━━━━━━━━━━━━━━━━";
+        $lineas[] = "💰 *Total: " . moneda(carritoSubtotal()) . "*";
         $lineas[] = "";
-        $lineas[] = "*Total: " . moneda(carritoSubtotal()) . "*";
-        $msg = implode("\n", $lineas);
+        $lineas[] = "✅ Me interesa hacer este pedido.";
     }
 
-    return "https://wa.me/{$wa}?text=" . rawurlencode($msg);
+    return "https://wa.me/{$wa}?text=" . rawurlencode(implode("\n", $lineas));
+}
+
+/** Genera URL de WhatsApp con el carrito actual (sin registrar pedido en BD) */
+function mensajeWhatsAppCarrito(): string {
+    $wa            = preg_replace('/\D/', '', DB::config('whatsapp') ?: '51900000000');
+    $nombre_tienda = DB::config('nombre_tienda') ?: 'Dicho con Amor';
+    $lineas        = [
+        "🛍️ *{$nombre_tienda} — Mi carrito*",
+        "━━━━━━━━━━━━━━━━━━",
+    ];
+    foreach (carrito() as $pid => $item) {
+        $q        = (int)($item['qty'] ?? $item['cantidad'] ?? 1);
+        $sub      = (float)$item['precio'] * $q;
+        $lineas[] = "• {$item['nombre']} ×{$q} → " . moneda($sub);
+        // URL de imagen del producto (WhatsApp genera preview automática)
+        if (!empty($item['imagen'])) {
+            $lineas[] = "  📷 " . imgUrl($item['imagen']);
+        } elseif (!empty($pid)) {
+            $lineas[] = "  🔗 " . BASE_URL . "producto.php?id=" . (int)$pid;
+        }
+    }
+    $lineas[] = "━━━━━━━━━━━━━━━━━━";
+    $lineas[] = "💰 *Total aprox: " . moneda(carritoSubtotal()) . "*";
+    $lineas[] = "";
+    $lineas[] = "✅ Me interesa hacer este pedido. ¿Pueden confirmarme disponibilidad?";
+    return "https://wa.me/{$wa}?text=" . rawurlencode(implode("\n", $lineas));
 }
 
 // ── Imágenes ──────────────────────────────────────────────────────
 
 function subirImagen(array $file, string $carpeta = 'productos'): ?string {
+    // OBS-06: validar MIME real con finfo (no confiar en $file['type'] del navegador)
+    $allowed_mime = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    $allowed_ext  = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+    if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) return null;
+    if (($file['size'] ?? 0) > 3 * 1024 * 1024) return null;
+
+    // Verificar MIME real con finfo (lee los magic bytes del archivo)
+    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+    $mime  = $finfo->file($file['tmp_name']);
+    if (!in_array($mime, $allowed_mime, true)) return null;
+
+    // Verificar extensión (doble seguro)
+    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    if (!in_array($ext, $allowed_ext, true)) return null;
+
+    // Forzar extensión acorde al MIME real (evita .php disfrazado)
+    $ext_map = ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'];
+    $ext = $ext_map[$mime];
+
     $dir = BASE_PATH . "uploads/{$carpeta}/";
     if (!is_dir($dir)) mkdir($dir, 0755, true);
 
-    $allowed = ['image/jpeg','image/png','image/webp','image/gif'];
-    if (!in_array($file['type'] ?? '', $allowed, true)) return null;
-    if (($file['size'] ?? 0) > 3 * 1024 * 1024) return null;
-
-    $ext  = pathinfo($file['name'], PATHINFO_EXTENSION);
-    $name = uniqid('img_', true) . '.' . strtolower($ext);
+    $name = uniqid('img_', true) . '.' . $ext;
     $dest = $dir . $name;
 
     if (move_uploaded_file($file['tmp_name'], $dest)) {
@@ -340,6 +477,53 @@ function cssVariablesTema(): string {
         esc($t['color_texto']      ?? '#1F2937'),
         esc($t['fuente_principal'] ?? 'Segoe UI')
     );
+}
+
+// ── CSRF ──────────────────────────────────────────────────────────
+
+/** Genera (o reutiliza) el token CSRF de sesión */
+function csrfToken(): string {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+/** Devuelve el campo hidden con el token CSRF */
+function csrfField(): string {
+    return '<input type="hidden" name="csrf_token" value="' . csrfToken() . '">';
+}
+
+/** Verifica el token CSRF; termina con 403 si es inválido */
+function csrfVerify(): void {
+    $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!hash_equals(csrfToken(), $token)) {
+        http_response_code(403);
+        exit('Solicitud inválida (CSRF).');
+    }
+}
+
+/** Verifica el token CSRF sin terminar la ejecución (devuelve bool) */
+function csrfCheck(): bool {
+    $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    return is_string($token) && $token !== '' && hash_equals(csrfToken(), $token);
+}
+
+/** Límite de frecuencia simple por sesión. true = permitido. */
+function rateLimit(string $clave, int $max, int $segundos): bool {
+    $ahora = time();
+    $hist  = array_filter($_SESSION['rl_'.$clave] ?? [], fn($t) => $t > $ahora - $segundos);
+    if (count($hist) >= $max) { $_SESSION['rl_'.$clave] = $hist; return false; }
+    $hist[] = $ahora;
+    $_SESSION['rl_'.$clave] = array_values($hist);
+    return true;
+}
+
+/** Registra un producto como visto recientemente (sesión) */
+function registrarVisto(int $id): void {
+    $v = array_values(array_diff($_SESSION['vistos'] ?? [], [$id]));
+    array_unshift($v, $id);
+    $_SESSION['vistos'] = array_slice($v, 0, 8);
 }
 
 /** Redirige a una URL y termina la ejecución */

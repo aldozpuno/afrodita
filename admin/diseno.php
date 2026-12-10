@@ -1,18 +1,18 @@
 <?php
 
 
-require_once __DIR__ . '/../includes/funciones.php';
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/includes/admin_auth.php';
 
-require_once __DIR__ . '/includes/admin_header.php';
 
 requirePerm('diseno', 'ver');
+require_once __DIR__ . '/includes/admin_header.php';
 
 $db  = DB::get();
 $msg = '';
 
 // ── POST: activar tema ────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && can('diseno','cambiar')) {
+    csrfVerify();
     $post_accion = $_POST['accion'] ?? '';
 
     if ($post_accion === 'activar') {
@@ -64,7 +64,7 @@ if (isset($_GET['editar'])) {
 
 <h2 class="h5 mb-3">🎨 Diseño y Temas de la Tienda</h2>
 
-<?= $msg ?>
+<?php echo $msg ?>
 
 <p class="text-muted small mb-3">Elige el aspecto visual de tu tienda. Solo un tema puede estar activo a la vez.</p>
 
@@ -72,27 +72,27 @@ if (isset($_GET['editar'])) {
 <div class="row g-4 mb-4">
 <?php foreach ($temas as $t): ?>
 <div class="col-md-6 col-xl-3">
-  <div class="card h-100 <?= $t['es_activo'] ? 'border-warning' : 'border-secondary' ?> bg-dark">
+  <div class="card h-100 <?php echo $t['es_activo'] ? 'border-warning' : 'border-secondary' ?> bg-dark">
 
     <!-- Preview visual del tema -->
     <div class="card-img-top rounded-top position-relative" style="height:120px;overflow:hidden;">
-      <div style="height:100%;background:<?= esc($t['color_primario']) ?>;">
+      <div style="height:100%;background:<?php echo esc($t['color_primario']) ?>;">
         <!-- Topbar simulada -->
-        <div style="height:20px;background:<?= esc($t['color_primario']) ?>;display:flex;align-items:center;padding:0 8px;">
-          <span style="background:<?= esc($t['color_secundario']) ?>;width:40px;height:6px;border-radius:3px;display:inline-block;"></span>
+        <div style="height:20px;background:<?php echo esc($t['color_primario']) ?>;display:flex;align-items:center;padding:0 8px;">
+          <span style="background:<?php echo esc($t['color_secundario']) ?>;width:40px;height:6px;border-radius:3px;display:inline-block;"></span>
           <span style="background:rgba(255,255,255,.3);width:60px;height:6px;border-radius:3px;display:inline-block;margin-left:auto;"></span>
         </div>
         <!-- Hero simulado -->
-        <div style="height:60px;background:linear-gradient(135deg,<?= esc($t['color_primario']) ?>,<?= esc($t['color_acento']) ?>);
+        <div style="height:60px;background:linear-gradient(135deg,<?php echo esc($t['color_primario']) ?>,<?php echo esc($t['color_acento']) ?>);
           display:flex;align-items:center;justify-content:center;">
-          <span style="color:<?= esc($t['color_secundario']) ?>;font-weight:bold;font-size:.7rem;font-family:sans-serif;">
-            <?= esc($t['nombre']) ?>
+          <span style="color:<?php echo esc($t['color_secundario']) ?>;font-weight:bold;font-size:.7rem;font-family:sans-serif;">
+            <?php echo esc($t['nombre']) ?>
           </span>
         </div>
         <!-- Productos simulados -->
         <div style="height:40px;background:#f8f9fa;display:flex;gap:4px;padding:4px 6px;">
           <?php for ($i=0;$i<4;$i++): ?>
-          <div style="flex:1;background:<?= esc($t['color_acento']) ?>;border-radius:3px;opacity:.7;"></div>
+          <div style="flex:1;background:<?php echo esc($t['color_acento']) ?>;border-radius:3px;opacity:.7;"></div>
           <?php endfor; ?>
         </div>
       </div>
@@ -104,18 +104,18 @@ if (isset($_GET['editar'])) {
     </div>
 
     <div class="card-body">
-      <h6 class="card-title text-warning mb-1"><?= esc($t['nombre']) ?></h6>
-      <p class="card-text small text-muted mb-2"><?= esc($t['descripcion']) ?></p>
+      <h6 class="card-title text-warning mb-1"><?php echo esc($t['nombre']) ?></h6>
+      <p class="card-text small text-muted mb-2"><?php echo esc($t['descripcion']) ?></p>
 
       <!-- Paleta de colores -->
       <div class="d-flex gap-1 mb-2">
         <?php foreach (['color_primario','color_secundario','color_acento'] as $col): ?>
-        <div title="<?= esc($t[$col]) ?>"
-             style="width:20px;height:20px;border-radius:50%;background:<?= esc($t[$col]) ?>;border:2px solid rgba(255,255,255,.2);">
+        <div title="<?php echo esc($t[$col]) ?>"
+             style="width:20px;height:20px;border-radius:50%;background:<?php echo esc($t[$col]) ?>;border:2px solid rgba(255,255,255,.2);">
         </div>
         <?php endforeach; ?>
         <small class="text-muted ms-1 align-self-center" style="font-size:.65rem;">
-          <?= esc($t['fuente_principal']) ?>
+          <?php echo esc($t['fuente_principal']) ?>
         </small>
       </div>
     </div>
@@ -124,8 +124,9 @@ if (isset($_GET['editar'])) {
     <div class="card-footer border-secondary d-flex gap-2">
       <?php if (!$t['es_activo']): ?>
       <form method="post" class="flex-fill">
+        <?php echo csrfField() ?>
         <input type="hidden" name="accion" value="activar">
-        <input type="hidden" name="id" value="<?= $t['id'] ?>">
+        <input type="hidden" name="id" value="<?php echo $t['id'] ?>">
         <button class="btn btn-warning btn-sm w-100">
           <i class="bi bi-check-circle"></i> Usar este tema
         </button>
@@ -133,7 +134,7 @@ if (isset($_GET['editar'])) {
       <?php else: ?>
       <button class="btn btn-secondary btn-sm flex-fill" disabled>✓ Tema activo</button>
       <?php endif; ?>
-      <a href="?editar=<?= $t['id'] ?>" class="btn btn-outline-secondary btn-sm">
+      <a href="?editar=<?php echo $t['id'] ?>" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-pencil"></i>
       </a>
     </div>
@@ -162,12 +163,13 @@ if (isset($_GET['editar'])) {
 <!-- Editor de colores en tiempo real -->
 <?php if ($edit): ?>
 <div class="card bg-dark border-warning mt-2">
-  <div class="card-header text-warning">🎨 Editar: <?= esc($edit['nombre']) ?></div>
+  <div class="card-header text-warning">🎨 Editar: <?php echo esc($edit['nombre']) ?></div>
   <div class="card-body">
     <form method="post" id="formTema">
+      <?php echo csrfField() ?>
       <input type="hidden" name="accion" value="guardar_tema">
-      <input type="hidden" name="id" value="<?= $edit['id'] ?>">
-      <?= formTema($edit) ?>
+      <input type="hidden" name="id" value="<?php echo $edit['id'] ?>">
+      <?php echo formTema($edit) ?>
       <div class="mt-3">
         <button class="btn btn-warning">Guardar cambios</button>
         <a href="diseno.php" class="btn btn-secondary">Cancelar</a>
@@ -186,9 +188,10 @@ if (isset($_GET['editar'])) {
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form method="post">
+        <?php echo csrfField() ?>
         <input type="hidden" name="accion" value="guardar_tema">
         <div class="modal-body">
-          <?= formTema([]) ?>
+          <?php echo formTema([]) ?>
         </div>
         <div class="modal-footer border-warning">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

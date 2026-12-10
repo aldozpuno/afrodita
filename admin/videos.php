@@ -1,12 +1,11 @@
 <?php
 
 
-require_once __DIR__ . '/../includes/funciones.php';
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/includes/admin_auth.php';
 
-require_once __DIR__ . '/includes/admin_header.php';
 
 requirePerm('videos', 'ver');
+require_once __DIR__ . '/includes/admin_header.php';
 
 $db  = DB::get();
 $msg = '';
@@ -29,6 +28,7 @@ function extraerVideoId(string $url, string &$tipo): string {
 
 // ── POST ──────────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrfVerify();
     requirePerm('videos', 'subir');
     $post_accion = $_POST['accion'] ?? '';
 
@@ -110,14 +110,14 @@ $secciones = ['general'=>'General / Tienda','producto'=>'Producto específico','
   <?php endif; ?>
 </div>
 
-<?= $msg ?>
+<?php echo $msg ?>
 
 <!-- Filtro por sección -->
 <div class="d-flex gap-2 mb-3 flex-wrap">
-  <a href="videos.php" class="btn btn-sm <?= !$filtro_seccion?'btn-warning':'btn-outline-secondary' ?>">Todos</a>
+  <a href="videos.php" class="btn btn-sm <?php echo !$filtro_seccion?'btn-warning':'btn-outline-secondary' ?>">Todos</a>
   <?php foreach ($secciones as $k=>$v): ?>
-  <a href="?seccion=<?= $k ?>" class="btn btn-sm <?= $filtro_seccion===$k?'btn-warning':'btn-outline-secondary' ?>">
-    <?= $v ?>
+  <a href="?seccion=<?php echo $k ?>" class="btn btn-sm <?php echo $filtro_seccion===$k?'btn-warning':'btn-outline-secondary' ?>">
+    <?php echo $v ?>
   </a>
   <?php endforeach; ?>
 </div>
@@ -134,14 +134,14 @@ $secciones = ['general'=>'General / Tienda','producto'=>'Producto específico','
     <!-- Preview embed -->
     <div class="ratio ratio-16x9 bg-black rounded-top" style="max-height:180px;overflow:hidden;">
       <?php if ($v['tipo'] === 'youtube' && $v['embed_id']): ?>
-        <iframe src="https://www.youtube.com/embed/<?= esc($v['embed_id']) ?>?rel=0"
-                title="<?= esc($v['titulo']) ?>" allowfullscreen loading="lazy"
+        <iframe src="https://www.youtube.com/embed/<?php echo esc($v['embed_id']) ?>?rel=0"
+                title="<?php echo esc($v['titulo']) ?>" allowfullscreen loading="lazy"
                 style="border:0;"></iframe>
       <?php elseif ($v['tipo'] === 'tiktok' && $v['embed_id']): ?>
         <div class="d-flex align-items-center justify-content-center bg-black text-white h-100 flex-column gap-2">
           <i class="bi bi-tiktok" style="font-size:2rem;"></i>
-          <small>ID: <?= esc($v['embed_id']) ?></small>
-          <a href="<?= esc($v['url_original']) ?>" target="_blank" class="btn btn-sm btn-outline-light">
+          <small>ID: <?php echo esc($v['embed_id']) ?></small>
+          <a href="<?php echo esc($v['url_original']) ?>" target="_blank" class="btn btn-sm btn-outline-light">
             Ver en TikTok
           </a>
         </div>
@@ -154,28 +154,28 @@ $secciones = ['general'=>'General / Tienda','producto'=>'Producto específico','
 
     <div class="card-body">
       <div class="d-flex justify-content-between align-items-start mb-1">
-        <span class="badge <?= $v['tipo']==='youtube'?'bg-danger':($v['tipo']==='tiktok'?'bg-dark border border-secondary':'bg-secondary') ?>">
-          <?= strtoupper($v['tipo']) ?>
+        <span class="badge <?php echo $v['tipo']==='youtube'?'bg-danger':($v['tipo']==='tiktok'?'bg-dark border border-secondary':'bg-secondary') ?>">
+          <?php echo strtoupper($v['tipo']) ?>
         </span>
-        <span class="badge <?= $v['activo']?'bg-success':'bg-secondary' ?>">
-          <?= $v['activo']?'Activo':'Inactivo' ?>
+        <span class="badge <?php echo $v['activo']?'bg-success':'bg-secondary' ?>">
+          <?php echo $v['activo']?'Activo':'Inactivo' ?>
         </span>
       </div>
-      <h6 class="card-title text-warning mb-1"><?= esc($v['titulo'] ?: 'Sin título') ?></h6>
+      <h6 class="card-title text-warning mb-1"><?php echo esc($v['titulo'] ?: 'Sin título') ?></h6>
       <?php if ($v['nombre_producto']): ?>
-        <small class="text-info d-block mb-1">📦 <?= esc($v['nombre_producto']) ?></small>
+        <small class="text-info d-block mb-1">📦 <?php echo esc($v['nombre_producto']) ?></small>
       <?php endif; ?>
-      <small class="text-muted">📂 <?= $secciones[$v['seccion']] ?? $v['seccion'] ?> · Orden <?= $v['orden'] ?></small>
+      <small class="text-muted">📂 <?php echo $secciones[$v['seccion']] ?? $v['seccion'] ?> · Orden <?php echo $v['orden'] ?></small>
     </div>
 
     <?php if (can('videos','editar')): ?>
     <div class="card-footer border-secondary d-flex gap-2">
-      <a href="?editar=<?= $v['id'] ?>" class="btn btn-outline-warning btn-sm flex-fill">
+      <a href="?editar=<?php echo $v['id'] ?>" class="btn btn-outline-warning btn-sm flex-fill">
         <i class="bi bi-pencil"></i> Editar
       </a>
       <form method="post" class="d-inline" onsubmit="return confirm('¿Eliminar video?')">
         <input type="hidden" name="accion" value="eliminar">
-        <input type="hidden" name="id" value="<?= $v['id'] ?>">
+        <input type="hidden" name="id" value="<?php echo $v['id'] ?>">
         <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
       </form>
     </div>
@@ -191,9 +191,10 @@ $secciones = ['general'=>'General / Tienda','producto'=>'Producto específico','
   <div class="card-header text-warning">✏️ Editar video</div>
   <div class="card-body">
     <form method="post">
+      <?php echo csrfField() ?>
       <input type="hidden" name="accion" value="guardar">
-      <input type="hidden" name="id" value="<?= $edit['id'] ?>">
-      <?= formVideo($edit, $productos, $secciones) ?>
+      <input type="hidden" name="id" value="<?php echo $edit['id'] ?>">
+      <?php echo formVideo($edit, $productos, $secciones) ?>
       <button class="btn btn-warning mt-2">Guardar cambios</button>
       <a href="videos.php" class="btn btn-secondary mt-2">Cancelar</a>
     </form>
@@ -210,9 +211,10 @@ $secciones = ['general'=>'General / Tienda','producto'=>'Producto específico','
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form method="post">
+        <?php echo csrfField() ?>
         <input type="hidden" name="accion" value="guardar">
         <div class="modal-body">
-          <?= formVideo([], $productos, $secciones) ?>
+          <?php echo formVideo([], $productos, $secciones) ?>
         </div>
         <div class="modal-footer border-warning">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
